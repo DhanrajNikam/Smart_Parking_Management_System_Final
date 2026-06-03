@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
+import AdminLayout from "./AdminLayout";
+import "../styles/bookingsAdmin.css";
+
 
 function Bookings() {
   const [bookings, setBookings] = useState([]);
@@ -16,7 +18,7 @@ function Bookings() {
     try {
       const url = filter
         ? `/admin/bookings/advanced?status=${filter}&page=${page}&limit=10`
-        : `/admin/bookings?page=${page}&limit=10`;
+        : `/admin/bookings?page=${page}&limit=6`;
       const res = await API.get(url);
       if (res.data.bookings) {
         setBookings(res.data.bookings);
@@ -77,20 +79,16 @@ function Bookings() {
   };
 
   return (
-    <div>
-      <Navbar />
-      <div className="container mt-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2>Bookings Management</h2>
-          <button className="btn btn-success" onClick={exportExcel}>
-            📥 Export Excel
-          </button>
+    <AdminLayout>
+        <div className="ps-admin-header">
+          <h1 className="ps-page-title">Bookings management</h1>
+          <p className="ps-page-subtitle">View, filter, and manage all parking bookings</p>
         </div>
 
-        <div className="mb-3">
+        <div className="ps-toolbar">
           <select
             className="form-select"
-            style={{ width: "200px" }}
+            style={{ maxWidth: "200px" }}
             value={filter}
             onChange={(e) => { setFilter(e.target.value); setPage(1); }}
           >
@@ -100,11 +98,14 @@ function Bookings() {
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </select>
+          <button type="button" className="ps-btn ps-btn--primary" onClick={exportExcel}>
+            Export Excel
+          </button>
         </div>
 
-        <div className="table-responsive">
-          <table className="table table-bordered table-hover">
-            <thead className="table-dark">
+        <div className="ps-table-wrap ps-bookings-card">
+          <table className="ps-table ps-table-cards table align-middle ps-bookings-table">
+            <thead>
               <tr>
                 <th>ID</th>
                 <th>User</th>
@@ -122,8 +123,12 @@ function Bookings() {
             <tbody>
               {bookings.map((b) => (
                 <tr key={b.id}>
-                  <td><code>{b.booking_code || b.id}</code></td>
-                  <td>{b.user_name}</td>
+                  <td><code className="ps-bookings-id">{b.booking_code || b.id}</code></td>
+                  <td>
+                    <span className="ps-bookings-user" title={b.user_name}>
+                      {b.user_name}
+                    </span>
+                  </td>
                   <td>{b.location_name || b.parking_location}</td>
                   <td>{b.slot_number}</td>
                   <td>{b.vehicle_type} - {b.vehicle_number}</td>
@@ -132,20 +137,20 @@ function Bookings() {
                   <td>{b.duration} hr</td>
                   <td>₹{b.total_price}</td>
                   <td>
-                    <span className={`badge ${getBadge(b.status)}`}>{b.status}</span>
+                    <span className={`ps-badge ps-badge--${b.status}`}>{b.status}</span>
                   </td>
                   <td>
-                    <div className="d-flex gap-1 flex-wrap">
+                    <div className="d-flex gap-1 flex-wrap align-items-center">
                       {b.status !== "cancelled" && (
                         <button
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-danger btn-sm ps-cancel-btn"
                           onClick={() => forceCancel(b.id)}
                         >
                           Cancel
                         </button>
                       )}
                       <select
-                        className="form-select form-select-sm"
+                        className="form-select form-select-sm ps-status-select"
                         style={{ width: "110px" }}
                         value={b.status}
                         onChange={(e) => updateStatus(b.id, e.target.value)}
@@ -164,7 +169,7 @@ function Bookings() {
         </div>
 
         {/* Pagination */}
-        <div className="d-flex justify-content-center gap-2">
+        <div className="ps-pagination">
           <button
             className="btn btn-outline-primary btn-sm"
             disabled={page <= 1}
@@ -181,8 +186,7 @@ function Bookings() {
             Next
           </button>
         </div>
-      </div>
-    </div>
+    </AdminLayout>
   );
 }
 

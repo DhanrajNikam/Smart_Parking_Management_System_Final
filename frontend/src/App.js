@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
@@ -19,8 +21,16 @@ import Wallet from "./pages/Wallet";
 import WalletHistory from "./pages/WalletHistory";
 import RefundRequest from "./pages/RefundRequest";
 
+import Favorites from "./pages/Favorites";
+import Settings from "./pages/Settings";
+
 import Support from "./pages/Support";
 import SupportCenter from "./pages/SupportCenter";
+import SelectBooking from "./pages/SelectBooking";
+import MySupportTickets from "./pages/MySupportTickets";
+import TicketDetails from "./pages/TicketDetails";
+import AllParking from "./pages/AllParking";
+
 
 import AdminDashboard from "./admin/AdminDashboard";
 import ManageParking from "./admin/ManageParking";
@@ -30,10 +40,28 @@ import Reports from "./admin/Reports";
 import RefundRequests from "./admin/RefundRequests";
 import AdminSupport from "./admin/AdminSupport";
 import GuardScanner from "./pages/GuardScanner";
+import Reviews from "./admin/Reviews";
 
 function App() {
+  useEffect(() => {
+    const savedTheme =
+      localStorage.getItem("parksmart_theme") || "light";
+
+    document.body.classList.remove(
+      "light-theme",
+      "dark-theme"
+    );
+
+    document.body.classList.add(
+      savedTheme === "dark"
+        ? "dark-theme"
+        : "light-theme"
+    );
+  }, []);
+
   return (
     <BrowserRouter>
+
       <Routes>
 
         {/* ================= PUBLIC ================= */}
@@ -146,6 +174,16 @@ function App() {
           }
         />
 
+        <Route
+          path="/all-parking"
+          element={
+            <ProtectedRoute>
+              <AllParking />
+            </ProtectedRoute>
+          }
+        />
+
+
         {/* ================= SUPPORT ================= */}
 
         <Route
@@ -157,8 +195,42 @@ function App() {
           }
         />
 
-        <Route path="/guard-scanner" element={<GuardScanner />} />
+        <Route
+          path="/support/select-booking"
+          element={
+            <ProtectedRoute>
+              <SelectBooking />
+            </ProtectedRoute>
+          }
+        />
 
+        <Route
+          path="/my-support-tickets"
+          element={
+            <ProtectedRoute>
+              <MySupportTickets />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ticket/:ticketId"
+          element={
+            <ProtectedRoute>
+              <TicketDetails />
+            </ProtectedRoute>
+          }
+        />
+
+
+<Route
+  path="/admin/guard-scanner"
+  element={
+    <ProtectedRoute adminOnly>
+      <GuardScanner />
+    </ProtectedRoute>
+  }
+/>
 
         {/* ================= WALLET ================= */}
 
@@ -188,6 +260,25 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+
+        <Route
+  path="/favorites"
+  element={
+    <ProtectedRoute>
+      <Favorites />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/settings"
+  element={
+    <ProtectedRoute>
+      <Settings />
+    </ProtectedRoute>
+  }
+/>
 
         {/* ================= ADMIN ROUTES ================= */}
 
@@ -250,6 +341,15 @@ function App() {
           element={
             <ProtectedRoute adminOnly>
               <AdminSupport />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/reviews"
+          element={
+            <ProtectedRoute adminOnly>
+              <Reviews />
             </ProtectedRoute>
           }
         />

@@ -1,62 +1,13 @@
 @import "./styles/designSystem.css";
+@import "./styles/components.css";
 @import "./styles/fonts.css";
 @import "./styles/tableDesignSystem.css";
-
-body {
-  margin: 0;
-  font-family: Inter, Poppins, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-
+@import "./styles/theme1.css";
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
 }
 
-/* Responsive UI helpers (no functional changes) */
-
-/* Map height: override fixed 500px with a responsive clamp */
-.leaflet-container {
-  height: 500px !important;
-}
-
-@media (max-width: 575.98px) {
-  .leaflet-container {
-    height: 320px !important;
-  }
-}
-
-@media (min-width: 576px) and (max-width: 991.98px) {
-  .leaflet-container {
-    height: 420px !important;
-  }
-}
-
-/* Mobile nav polish */
-@media (max-width: 768px) {
-  .navbar-nav {
-    margin-top: 10px;
-  }
-}
-
-/* Navbar premium active link (used by Navbar.jsx) */
-.ps-navlink {
-  position: relative;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: transform var(--ps-trans), box-shadow var(--ps-trans), background var(--ps-trans);
-}
-
-.ps-navlink.active {
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 0 6px rgba(6, 182, 212, 0.16);
-}
-
-
-
-/* Better typography scaling for smaller screens */
+/* Responsive typography */
 h1,
 .display-3 {
   font-size: clamp(1.6rem, 4vw, 3rem) !important;
@@ -66,64 +17,48 @@ h2 {
   font-size: clamp(1.25rem, 2.6vw, 2rem) !important;
 }
 
-/* ------------------------------
-   SlotSelection modern UI
------------------------------- */
-
+/* Slot selection page */
 .sp-page {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.02), rgba(15, 23, 42, 0.01));
+  background: transparent;
 }
 
 .sp-title {
   font-weight: 800;
   letter-spacing: -0.02em;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
 }
 
-/* Glassmorphism-ish summary card */
 .sp-summary-card {
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.7);
+  border-radius: var(--ps-radius);
+  background: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
+  box-shadow: var(--ps-shadow-sm);
   backdrop-filter: blur(10px);
+  padding: 1.25rem;
 }
 
 .sp-summary-grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
-.sp-summary-left {
-  grid-column: span 12;
+@media (min-width: 768px) {
+  .sp-summary-grid {
+    grid-template-columns: 5fr 7fr;
+  }
 }
 
 .sp-summary-right {
-  grid-column: span 12;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 @media (min-width: 768px) {
-  .sp-summary-left {
-    grid-column: span 5;
-  }
   .sp-summary-right {
-    grid-column: span 7;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-.sp-summary-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sp-summary-paragraph {
-  color: #334155;
-  font-weight: 600;
 }
 
 .sp-metric {
@@ -161,7 +96,6 @@ h2 {
   line-height: 1.2;
 }
 
-/* Legends */
 .sp-legend {
   display: flex;
   flex-wrap: wrap;
@@ -194,10 +128,9 @@ h2 {
   border-color: rgba(245, 158, 11, 0.25);
 }
 
-/* Slot grid */
 .sp-slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   gap: 14px;
 }
 
@@ -208,11 +141,18 @@ h2 {
   box-shadow: 0 8px 18px rgba(2, 6, 23, 0.08);
   transition: transform 160ms ease, box-shadow 160ms ease;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .sp-slot-card:hover {
-  transform: translateY(-1px) scale(1.02);
+  transform: translateY(-2px) scale(1.02);
   box-shadow: 0 14px 28px rgba(2, 6, 23, 0.12);
+}
+
+.sp-slot-card.selected {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.5);
 }
 
 .sp-slot-card .sp-slot-inner {
@@ -224,7 +164,7 @@ h2 {
 }
 
 .sp-slot-number {
-  font-size: 26px;
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
   font-weight: 950;
   line-height: 1.05;
 }
@@ -250,22 +190,15 @@ h2 {
   border-radius: 12px;
   font-weight: 900;
   padding: 10px 12px;
+  border: none;
+  width: 100%;
 }
 
 .sp-slot-btn.available {
   background: rgba(255, 255, 255, 0.92);
   color: #166534;
-  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
-.sp-slot-btn.occupied,
-.sp-slot-btn.reserved {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
-}
-
-/* Reviews */
 .sp-reviews-wrap {
   display: flex;
   flex-direction: column;
@@ -295,10 +228,11 @@ h2 {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 14px;
+  transition: box-shadow var(--ps-trans);
 }
 
 .review-card.modern:hover {
-  box-shadow: 0 14px 26px rgba(2, 6, 23, 0.10);
+  box-shadow: 0 14px 26px rgba(2, 6, 23, 0.1);
 }
 
 .sp-review-head {
@@ -318,7 +252,7 @@ h2 {
   font-weight: 950;
   color: #0f172a;
   background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(99, 102, 241, 0.20);
+  border: 1px solid rgba(99, 102, 241, 0.2);
   flex: 0 0 auto;
 }
 
@@ -347,17 +281,14 @@ h2 {
   margin-top: 10px;
   color: #0f172a;
   font-weight: 650;
-  opacity: 0.95;
   font-size: 14px;
   line-height: 1.35;
-  max-height: 52px;
-  overflow: hidden;
 }
 
 .sp-admin-reply {
   margin-top: 12px;
   border-radius: 14px;
-  background: rgba(99, 102, 241, 0.10);
+  background: rgba(99, 102, 241, 0.1);
   border: 1px solid rgba(99, 102, 241, 0.22);
   padding: 10px;
 }
@@ -376,4 +307,69 @@ h2 {
   line-height: 1.3;
 }
 
+
+/* ============================= */
+/* GLOBAL THEME SYSTEM */
+/* ============================= */
+
+body.light-theme {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+body.dark-theme {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+/* Cards */
+body.dark-theme .card,
+body.dark-theme .dashboard-card,
+body.dark-theme .table-card,
+body.dark-theme .review-card,
+body.dark-theme .modern-card {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+/* Tables */
+body.dark-theme table,
+body.dark-theme th,
+body.dark-theme td {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+/* Forms */
+body.dark-theme input,
+body.dark-theme textarea,
+body.dark-theme select {
+  background: #334155 !important;
+  color: #ffffff !important;
+  border-color: #475569 !important;
+}
+
+/* Navbar */
+body.dark-theme .navbar {
+  background: #020617 !important;
+}
+
+/* Sidebar */
+body.dark-theme .sidebar {
+  background: #020617 !important;
+}
+
+/* Text */
+body.dark-theme h1,
+body.dark-theme h2,
+body.dark-theme h3,
+body.dark-theme h4,
+body.dark-theme h5,
+body.dark-theme h6,
+body.dark-theme p,
+body.dark-theme span,
+body.dark-theme label {
+  color: #f8fafc !important;
+}
 

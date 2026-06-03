@@ -1,433 +1,778 @@
-// import { useEffect, useState } from "react";
-// import API from "../services/api";
-// import Navbar from "../components/Navbar";
-
-// function MyBookings() {
-//   const [bookings, setBookings] = useState([]);
-//   const [activeTab, setActiveTab] = useState("all");
-//   const [extendId, setExtendId] = useState(null);
-//   const [extendHours, setExtendHours] = useState(1);
-
-//   useEffect(() => {
-//     fetchBookings();
-//   }, [activeTab]);
-
-//   const fetchBookings = async () => {
-//     try {
-//       const statusParam = activeTab === "all" ? "" : `?status=${activeTab}`;
-//       const res = await API.get(`/bookings/my${statusParam}`);
-//       setBookings(res.data);
-//     } catch (error) {
-//       console.log("Fetch bookings error:", error);
-//     }
-//   };
-
-//   const cancelBooking = async (id) => {
-//     if (!window.confirm("Cancel this booking?")) return;
-//     try {
-//       await API.put(`/bookings/cancel/${id}`);
-//       alert("Booking cancelled");
-//       fetchBookings();
-//     } catch (error) {
-//       alert(error.response?.data?.message || "Cancel failed");
-//     }
-//   };
-
-//   const handleExtend = async (id) => {
-//     try {
-//       await API.put(`/bookings/extend/${id}`, { extra_hours: extendHours });
-//       alert(`Booking extended by ${extendHours} hour(s)`);
-//       setExtendId(null);
-//       fetchBookings();
-//     } catch (error) {
-//       alert(error.response?.data?.message || "Extend failed");
-//     }
-//   };
-
-//   const getStatusBadge = (status) => {
-//     const map = {
-//       active: "bg-success",
-//       pending: "bg-warning text-dark",
-//       completed: "bg-secondary",
-//       cancelled: "bg-danger"
-//     };
-//     return map[status] || "bg-secondary";
-//   };
-
-//   const tabs = [
-//     { key: "all", label: "All Bookings" },
-//     { key: "active", label: "Active" },
-//     { key: "completed", label: "Completed" },
-//     { key: "cancelled", label: "Cancelled" }
-//   ];
-
-//   return (
-//     <div>
-//       <Navbar />
-//       <div className="container mt-4">
-//         <h2>My Bookings</h2>
-
-//         <ul className="nav nav-tabs mt-3">
-//           {tabs.map((t) => (
-//             <li className="nav-item" key={t.key}>
-//               <button
-//                 className={`nav-link ${activeTab === t.key ? "active" : ""}`}
-//                 onClick={() => setActiveTab(t.key)}
-//               >
-//                 {t.label}
-//               </button>
-//             </li>
-//           ))}
-//         </ul>
-
-//         {bookings.length === 0 ? (
-//           <p className="mt-3 text-muted">No bookings found.</p>
-//         ) : (
-//           <div className="table-responsive mt-3">
-//             <table className="table table-bordered table-hover">
-//               <thead className="table-dark">
-//                 <tr>
-//                   <th>Booking ID</th>
-//                   <th>Parking</th>
-//                   <th>Slot</th>
-//                   <th>Date</th>
-//                   <th>Time</th>
-//                   <th>Duration</th>
-//                   <th>Vehicle</th>
-//                   <th>Price</th>
-//                   <th>Status</th>
-//                   <th>Actions</th>
-//                 </tr>
-//               </thead>
-//               <tbody>
-//                 {bookings.map((b) => (
-//                   <tr key={b.id}>
-//                     <td><code>{b.booking_code}</code></td>
-//                     <td>{b.parking_location}</td>
-//                     <td>{b.slot_number}</td>
-//                     <td>{b.booking_date}</td>
-//                     <td>{b.start_time}</td>
-//                     <td>{b.duration} hr</td>
-//                     <td>{b.vehicle_type} - {b.vehicle_number}</td>
-//                     <td>₹{b.total_price}</td>
-//                     <td>
-//                       <span className={`badge ${getStatusBadge(b.status)}`}>
-//                         {b.status}
-//                       </span>
-//                     </td>
-//                     <td>
-//                       {b.status === "active" && (
-//                         <div className="d-flex gap-1 flex-wrap">
-//                           <button
-//                             className="btn btn-danger btn-sm"
-//                             onClick={() => cancelBooking(b.id)}
-//                           >
-//                             Cancel
-//                           </button>
-//                           {extendId === b.id ? (
-//                             <div className="d-flex gap-1">
-//                               <select
-//                                 className="form-select form-select-sm"
-//                                 style={{ width: "80px" }}
-//                                 value={extendHours}
-//                                 onChange={(e) => setExtendHours(Number(e.target.value))}
-//                               >
-//                                 <option value={0.5}>30 min</option>
-//                                 <option value={1}>1 hr</option>
-//                                 <option value={2}>2 hr</option>
-//                               </select>
-//                               <button
-//                                 className="btn btn-success btn-sm"
-//                                 onClick={() => handleExtend(b.id)}
-//                               >
-//                                 ✓
-//                               </button>
-//                               <button
-//                                 className="btn btn-secondary btn-sm"
-//                                 onClick={() => setExtendId(null)}
-//                               >
-//                                 ✕
-//                               </button>
-//                             </div>
-//                           ) : (
-//                             <button
-//                               className="btn btn-primary btn-sm"
-//                               onClick={() => setExtendId(b.id)}
-//                             >
-//                               Extend
-//                             </button>
-//                           )}
-//                         </div>
-//                       )}
-//                       {b.status === "pending" && (
-//                         <button
-//                           className="btn btn-danger btn-sm"
-//                           onClick={() => cancelBooking(b.id)}
-//                         >
-//                           Cancel
-//                         </button>
-//                       )}
-//                       {(b.status === "completed" || b.status === "cancelled") && (
-//                         <span className="text-muted">-</span>
-//                       )}
-//                     </td>
-//                   </tr>
-//                 ))}
-//               </tbody>
-//             </table>
-//           </div>
-//         )}
-//       </div>
-//     </div>
-//   );
-// }
-
-// export default MyBookings;
-
-
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../services/api";
-import Navbar from "../components/Navbar";
 
+import API from "../services/api";
+import PageLayout from "../components/PageLayout";
+
+import {
+  FaCar,
+  FaMapMarkerAlt,
+  FaClock,
+  FaCalendarAlt,
+  FaStar,
+  FaEllipsisV,
+  FaDownload,
+  FaTicketAlt,
+  FaTimes,
+  FaEdit,
+  FaChevronLeft,
+  FaChevronRight,
+} from "react-icons/fa";
 
 function MyBookings() {
+
   const navigate = useNavigate();
-  const [bookings, setBookings] = useState([]);
-  const [activeTab, setActiveTab] = useState("all");
-  const [extendId, setExtendId] = useState(null);
-  const [extendHours, setExtendHours] = useState(1);
+
+  const [bookings, setBookings] =
+    useState([]);
+
+  const [activeTab, setActiveTab] =
+    useState("all");
+
+  const [extendId, setExtendId] =
+    useState(null);
+
+  const [extendHours, setExtendHours] =
+    useState(1);
+
+  const [openMenu, setOpenMenu] =
+    useState(null);
+
+  const [currentPage, setCurrentPage] =
+    useState(1);
+
+  const bookingsPerPage = 10;
 
   useEffect(() => {
+
     fetchBookings();
+
   }, [activeTab]);
 
+  // ================= FETCH =================
+
   const fetchBookings = async () => {
+
     try {
-      const statusParam = activeTab === "all" ? "" : `?status=${activeTab}`;
-      const res = await API.get(`/bookings/my${statusParam}`);
+
+      const statusParam =
+        activeTab === "all"
+          ? ""
+          : `?status=${activeTab}`;
+
+      const res = await API.get(
+        `/bookings/my${statusParam}`
+      );
+
       setBookings(res.data);
+
     } catch (error) {
-      console.log("Fetch bookings error:", error);
+
+      console.log(error);
+
     }
+
   };
 
-  // ✅ FIX: Convert UTC → IST
+  // ================= DATE =================
+
   const formatDateTime = (date, time) => {
+
     const d = new Date(date);
 
-    const [h, m, s] = time.split(":").map(Number);
+    const [h, m, s] =
+      time.split(":").map(Number);
+
     d.setHours(h, m, s || 0);
 
     return {
-      date: d.toLocaleDateString("en-IN"),
-      time: d.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit"
-      })
+
+      date:
+        d.toLocaleDateString("en-IN"),
+
+      time:
+        d.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+
     };
+
   };
+
+  // ================= CANCEL =================
 
   const cancelBooking = async (id) => {
-    if (!window.confirm("Cancel this booking?")) return;
+
+    if (
+      !window.confirm(
+        "Cancel this booking?"
+      )
+    )
+      return;
+
     try {
-      await API.put(`/bookings/cancel/${id}`);
+
+      await API.put(
+        `/bookings/cancel/${id}`
+      );
+
+      fetchBookings();
+
       alert("Booking cancelled");
-      fetchBookings();
+
     } catch (error) {
-      alert(error.response?.data?.message || "Cancel failed");
+
+      alert(
+        error.response?.data?.message ||
+        "Cancel failed"
+      );
+
     }
+
   };
 
-  const handleExtend = async (id) => {
-    try {
-      await API.put(`/bookings/extend/${id}`, { extra_hours: extendHours });
-      alert(`Booking extended by ${extendHours} hour(s)`);
-      setExtendId(null);
-      fetchBookings();
-    } catch (error) {
-      alert(error.response?.data?.message || "Extend failed");
-    }
+  // ================= EXTEND =================
+
+  const handleExtend = async (booking) => {
+
+    const extraPayment =
+      (Number(booking.total_price) / Number(booking.duration))
+      * extendHours;
+
+    const confirmPayment =
+      window.confirm(
+        `Extend by ${extendHours} hour(s)?\n\nExtra Payment: ₹${extraPayment}`
+      );
+
+    if (!confirmPayment) return;
+
+    navigate(
+      `/payment/${booking.id}?extend=true&hours=${extendHours}&amount=${extraPayment}`
+    );
+
   };
 
-  const getStatusBadge = (status) => {
-    const map = {
-      active: "bg-success",
-      pending: "bg-warning text-dark",
-      completed: "bg-secondary",
-      cancelled: "bg-danger"
+  // ================= STATUS =================
+
+  const getStatusStyle = (status) => {
+
+    if (status === "active") {
+
+      return {
+        bg: "#dcfce7",
+        color: "#15803d",
+
+        icon:
+          "linear-gradient(135deg,#4f46e5,#2563eb)",
+      };
+
+    }
+
+    if (status === "completed") {
+
+      return {
+        bg: "#e0e7ff",
+        color: "#4338ca",
+
+        icon:
+          "linear-gradient(135deg,#4f46e5,#06b6d4)",
+      };
+
+    }
+
+    return {
+
+      bg: "#fee2e2",
+      color: "#dc2626",
+
+      icon:
+        "linear-gradient(135deg,#ef4444,#dc2626)",
     };
-    return map[status] || "bg-secondary";
+
   };
+
+  // ================= TABS =================
 
   const tabs = [
-    { key: "all", label: "All Bookings" },
-    { key: "active", label: "Active" },
-    { key: "completed", label: "Completed" },
-    { key: "cancelled", label: "Cancelled" }
+
+    {
+      key: "all",
+      label: "All Bookings",
+    },
+
+    {
+      key: "active",
+      label: "Active",
+    },
+
+    {
+      key: "completed",
+      label: "Completed",
+    },
+
+    {
+      key: "cancelled",
+      label: "Cancelled",
+    },
+
   ];
 
+  // ================= PAGINATION =================
+
+  const indexOfLastBooking =
+    currentPage * bookingsPerPage;
+
+  const indexOfFirstBooking =
+    indexOfLastBooking - bookingsPerPage;
+
+  const currentBookings =
+    bookings.slice(
+      indexOfFirstBooking,
+      indexOfLastBooking
+    );
+
+  const totalPages =
+    Math.ceil(
+      bookings.length /
+      bookingsPerPage
+    );
+
   return (
-    <div>
-      <Navbar />
-      <div className="container mt-4">
-        <h2>My Bookings</h2>
 
-        <ul className="nav nav-tabs mt-3">
+    <PageLayout>
+
+      <div
+        style={{
+          padding: "7px 4px",
+        }}
+      >
+
+        <h1
+          style={{
+            fontSize: "32px",
+            fontWeight: "900",
+            color: "#0f172a",
+            marginBottom: "2px",
+          }}
+        >
+          My Bookings
+        </h1>
+
+        <p
+          style={{
+            color: "#64748b",
+            fontSize: "13px",
+            marginBottom: "14px",
+          }}
+        >
+          Track, extend or cancel your reservations.
+        </p>
+
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            background: "#eef2ff",
+            width: "fit-content",
+            padding: "6px",
+            borderRadius: "14px",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+          }}
+        >
+
           {tabs.map((t) => (
-            <li className="nav-item" key={t.key}>
-              <button
-                className={`nav-link ${activeTab === t.key ? "active" : ""}`}
-                onClick={() => setActiveTab(t.key)}
-              >
-                {t.label}
-              </button>
-            </li>
+
+            <button
+              key={t.key}
+
+              onClick={() => {
+
+                setActiveTab(t.key);
+                setCurrentPage(1);
+
+              }}
+
+              style={{
+                border: "none",
+                background:
+                  activeTab === t.key
+                    ? "white"
+                    : "transparent",
+
+                padding:
+                  "8px 14px",
+
+                borderRadius:
+                  "10px",
+
+                fontWeight:
+                  "700",
+
+                fontSize:
+                  "13px",
+
+                color:
+                  activeTab === t.key
+                    ? "#0f172a"
+                    : "#64748b",
+
+                boxShadow:
+                  activeTab === t.key
+                    ? "0 2px 8px rgba(0,0,0,.05)"
+                    : "none",
+              }}
+            >
+              {t.label}
+            </button>
+
           ))}
-        </ul>
 
-        {bookings.length === 0 ? (
-          <p className="mt-3 text-muted">No bookings found.</p>
-        ) : (
-          <div className="table-responsive mt-3">
-            <table className="table table-bordered table-hover">
-              <thead className="table-dark">
-                <tr>
-                  <th>Booking ID</th>
-                  <th>Parking</th>
-                  <th>Slot</th>
-                  <th>Date</th>
-                  <th>Time</th>
-                  <th>Duration</th>
-                  <th>Vehicle</th>
-                  <th>Price</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+        </div>
 
-              <tbody>
-                {bookings.map((b) => {
-                  const dt = formatDateTime(b.booking_date, b.start_time);
+        {currentBookings.map((b) => {
 
-                  return (
-                    <tr key={b.id}>
-                      <td><code>{b.booking_code}</code></td>
-                      <td>{b.parking_location}</td>
-                      <td>{b.slot_number}</td>
+          const dt =
+            formatDateTime(
+              b.booking_date,
+              b.start_time
+            );
 
-                      {/* ✅ FIXED DATE + TIME */}
-                      <td>{dt.date}</td>
-                      <td>{dt.time}</td>
+          const style =
+            getStatusStyle(b.status);
 
-                      <td>{b.duration} hr</td>
-                      <td>{b.vehicle_type} - {b.vehicle_number}</td>
-                      <td>₹{b.total_price}</td>
+          return (
 
-                      <td>
-                        <span className={`badge ${getStatusBadge(b.status)}`}>
-                          {b.status}
-                        </span>
-                      </td>
+            <div
+              key={b.id}
 
-                      <td>
-                        {b.status === "active" && (
-                          <div className="d-flex gap-1 flex-wrap">
-                            <button
-                              className="btn btn-danger btn-sm"
-                              onClick={() => cancelBooking(b.id)}
-                            >
-                              Cancel
-                            </button>
+              style={{
+                background: "white",
+                borderRadius: "16px",
+                padding:
+                  "14px 16px",
+                marginBottom: "14px",
+                border:
+                  "1px solid #edf2f7",
+              }}
+            >
 
-                            {extendId === b.id ? (
-                              <div className="d-flex gap-1">
-                                <select
-                                  className="form-select form-select-sm"
-                                  style={{ width: "80px" }}
-                                  value={extendHours}
-                                  onChange={(e) =>
-                                    setExtendHours(Number(e.target.value))
-                                  }
-                                >
-                                  <option value={0.5}>30 min</option>
-                                  <option value={1}>1 hr</option>
-                                  <option value={2}>2 hr</option>
-                                </select>
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
 
-                                <button
-                                  className="btn btn-success btn-sm"
-                                  onClick={() => handleExtend(b.id)}
-                                >
-                                  ✓
-                                </button>
+                <div className="d-flex align-items-center gap-2">
 
-                                <button
-                                  className="btn btn-secondary btn-sm"
-                                  onClick={() => setExtendId(null)}
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                className="btn btn-primary btn-sm"
-                                onClick={() => setExtendId(b.id)}
-                              >
-                                Extend
-                              </button>
-                            )}
-                          </div>
-                        )}
+                  <div
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      borderRadius:
+                        "14px",
+                      background:
+                        style.icon,
+                      display: "flex",
+                      alignItems:
+                        "center",
+                      justifyContent:
+                        "center",
+                      color: "white",
+                      fontSize: "16px",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <FaCar />
+                  </div>
 
-                      {b.status === "pending" && (
-                          <button
-                            className="btn btn-danger btn-sm"
-                            onClick={() => cancelBooking(b.id)}
-                          >
-                            Cancel
-                          </button>
-                        )}
+                  <div>
 
-                        {b.status === "active" ? null : b.status === "completed" ? (
-                          <button
-                            style={{
-                              background: "#f59e0b",
-                              color: "white",
-                              border: "none",
-                              padding: "8px 14px",
-                              borderRadius: "6px",
-                              cursor: "pointer"
-                            }}
-                            onClick={() =>
-                              navigate("/rating", {
-                                state: {
-                                  booking_code: b.booking_code
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
 
-                                }
-                              })
+                      <div
+                        style={{
+                          fontSize:
+                            "16px",
+                          fontWeight:
+                            "900",
+                        }}
+                      >
+                        {b.parking_location}
+                      </div>
+
+                      <div
+                        style={{
+                          padding:
+                            "4px 10px",
+                          borderRadius:
+                            "999px",
+                          fontSize:
+                            "10px",
+                          fontWeight:
+                            "900",
+                          background:
+                            style.bg,
+                          color:
+                            style.color,
+                        }}
+                      >
+                        {b.status}
+                      </div>
+
+                    </div>
+
+                    <div
+                      className="
+                        d-flex
+                        gap-2
+                        flex-wrap
+                      "
+                      style={{
+                        color:
+                          "#64748b",
+                        fontSize:
+                          "12px",
+                        fontWeight:
+                          "600",
+                      }}
+                    >
+
+                      <span>
+                        <FaMapMarkerAlt />{" "}
+                        Slot {b.slot_number}
+                      </span>
+
+                      <span>
+                        <FaCalendarAlt />{" "}
+                        {dt.date}
+                      </span>
+
+                      <span>
+                        <FaClock />{" "}
+                        {dt.time}
+                      </span>
+
+                      <span>
+                        {b.duration} h
+                      </span>
+
+                      <span>
+                        {b.vehicle_number}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+
+                  <div
+                    style={{
+                      textAlign: "right",
+                    }}
+                  >
+
+                    <div
+                      style={{
+                        fontSize:
+                          "10px",
+                        color:
+                          "#64748b",
+                        fontWeight:
+                          "800",
+                        marginBottom: "2px",
+                      }}
+                    >
+                      Total
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize:
+                          "24px",
+                        fontWeight:
+                          "900",
+                        color:
+                          "#0f172a",
+                        lineHeight: 1,
+                      }}
+                    >
+                      ₹{Number(b.total_price).toFixed(0)}
+                    </div>
+
+                  </div>
+
+                  {b.status === "active" && (
+
+                    <>
+
+                      {extendId === b.id ? (
+
+                        <div className="d-flex gap-2">
+
+                          <select
+                            className="form-select"
+
+                            value={extendHours}
+
+                            onChange={(e) =>
+                              setExtendHours(Number(e.target.value))
                             }
                           >
-                            ⭐ Rate
-                          </button>
-                        ) : (
-                          b.status === "cancelled" && (
-                            <span className="text-muted">-</span>
-                          )
-                        )}
 
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                            <option value={1}>+1 hr</option>
+                            <option value={2}>+2 hr</option>
+                            <option value={3}>+3 hr</option>
+
+                          </select>
+
+                          <button
+                            className="btn btn-success"
+                            onClick={() => handleExtend(b)}
+                            style={{
+                              height: "38px",
+                              padding: "0 14px",
+                              borderRadius: "12px",
+                              fontSize: "13px",
+                              fontWeight: "800",
+                            }}
+                          >
+                            Save
+                          </button>
+
+                        </div>
+
+                      ) : (
+
+                        <button
+                          className="btn btn-light"
+
+                          onClick={() => setExtendId(b.id)}
+
+                          style={{
+                            borderRadius: "10px",
+                            fontWeight: "800",
+                            height: "38px",
+                            padding: "0 14px",
+                            fontSize: "13px",
+                          }}
+                        >
+                          <FaEdit className="me-2" />
+                          Extend
+                        </button>
+
+                      )}
+
+                      <button
+                        className="btn btn-danger"
+
+                        onClick={() => cancelBooking(b.id)}
+
+                        style={{
+                          borderRadius: "10px",
+                          fontWeight: "800",
+                          height: "38px",
+                          padding: "0 14px",
+                          fontSize: "13px",
+                        }}
+                      >
+                        <FaTimes className="me-2" />
+                        Cancel
+                      </button>
+
+                    </>
+
+                  )}
+
+                  {b.status === "completed" && (
+
+                    <button
+                      className="btn"
+
+                      onClick={() => navigate("/rating")}
+
+                      style={{
+                        background:
+                          "linear-gradient(135deg,#f59e0b,#facc15)",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "10px",
+                        fontWeight: "800",
+                        height: "38px",
+                        padding: "0 16px",
+                        fontSize: "13px",
+                      }}
+                    >
+                      <FaStar className="me-2" />
+                      Rate
+                    </button>
+
+                  )}
+
+                  <div
+                    style={{
+                      position: "relative",
+                    }}
+                  >
+
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        setOpenMenu(openMenu === b.id ? null : b.id)
+                      }
+                      style={{
+                        height: "38px",
+                        width: "38px",
+                        borderRadius: "12px",
+                        padding: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <FaEllipsisV style={{ fontSize: 14 }} />
+                    </button>
+
+                    {openMenu === b.id && (
+
+                      <div
+                        style={{
+                          position: "absolute",
+                          right: 0,
+                          top: "38px",
+                          width: "200px",
+                          background: "white",
+                          borderRadius: "16px",
+                          border:
+                            "1px solid #e2e8f0",
+                          boxShadow:
+                            "0 10px 30px rgba(0,0,0,.08)",
+                          overflow: "hidden",
+                          zIndex: 999,
+                        }}
+                      >
+
+                        <button
+                          style={{
+                            width: "100%",
+                            border: "none",
+                            background: "white",
+                            padding: "12px 14px",
+                            textAlign: "left",
+                            fontWeight: "800",
+                            fontSize: "13px",
+                          }}
+                        >
+                          <FaTicketAlt className="me-2" />
+                          View Ticket
+                        </button>
+
+                        <button
+                          style={{
+                            width: "100%",
+                            border: "none",
+                            background: "white",
+                            padding: "12px 14px",
+                            textAlign: "left",
+                            fontWeight: "800",
+                            fontSize: "13px",
+                          }}
+                        >
+                          <FaDownload className="me-2" />
+                          Download Receipt
+                        </button>
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          );
+
+        })}
+
+        <div
+          className="
+            d-flex
+            justify-content-center
+            align-items-center
+            gap-2
+            mt-3
+          "
+        >
+
+          <button
+            className="btn btn-light"
+
+            disabled={currentPage === 1}
+
+            onClick={() => setCurrentPage(currentPage - 1)}
+            style={{
+              height: "36px",
+              borderRadius: "12px",
+              padding: "0 12px",
+            }}
+          >
+            <FaChevronLeft />
+          </button>
+
+          {[...Array(totalPages)].map((_, i) => (
+
+            <button
+              key={i}
+
+              className={`btn ${
+                currentPage === i + 1
+                  ? "btn-primary"
+                  : "btn-light"
+              }`}
+
+              onClick={() => setCurrentPage(i + 1)}
+              style={{
+                height: "36px",
+                borderRadius: "12px",
+                padding: "0 12px",
+                fontWeight: "800",
+                fontSize: "13px",
+              }}
+            >
+              {i + 1}
+            </button>
+
+          ))}
+
+          <button
+            className="btn btn-light"
+
+            disabled={currentPage === totalPages}
+
+            onClick={() => setCurrentPage(currentPage + 1)}
+            style={{
+              height: "36px",
+              borderRadius: "12px",
+              padding: "0 12px",
+            }}
+          >
+            <FaChevronRight />
+          </button>
+
+        </div>
+
       </div>
-    </div>
+
+    </PageLayout>
+
   );
+
 }
 
 export default MyBookings;
+

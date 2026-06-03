@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import { FaEnvelope, FaArrowLeft } from "react-icons/fa";
 
 function ForgotPassword() {
   const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ type: "", message: "" });
@@ -12,23 +12,16 @@ function ForgotPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setAlert({ type: "", message: "" });
-
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setAlert({ type: "danger", message: "Email is required" });
       return;
     }
-
     setLoading(true);
     try {
-      const res = await API.post("/auth/forgot-password", {
-        email: trimmedEmail,
-      });
-
+      const res = await API.post("/auth/forgot-password", { email: trimmedEmail });
       setAlert({ type: "success", message: res.data.message });
-      setTimeout(() => {
-        navigate("/login");
-      }, 1200);
+      setTimeout(() => navigate("/login"), 1200);
     } catch (error) {
       setAlert({
         type: "danger",
@@ -40,90 +33,41 @@ function ForgotPassword() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background:
-          "linear-gradient(135deg, rgba(13,110,253,1), rgba(59,130,246,1), rgba(147,197,253,1))",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "20px",
-      }}
-    >
-      <div
-        className="card border-0 shadow-lg"
-        style={{
-          width: "100%",
-          maxWidth: "480px",
-          borderRadius: "22px",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            background: "#0d6efd",
-            color: "white",
-            padding: "28px",
-            textAlign: "center",
-          }}
-        >
-          <h3 className="fw-bold mb-1">🛡️ Reset Password</h3>
-          <p className="mb-0" style={{ opacity: 0.95 }}>
-            Enter your registered email
-          </p>
-        </div>
+    <div className="ps-auth-page ps-fade-in">
+      <div className="ps-auth-form-panel w-100">
+        <div className="ps-auth-card">
+          <Link to="/login" className="d-inline-flex align-items-center gap-2 text-decoration-none mb-4 fw-semibold" style={{ color: "#6366f1" }}>
+            <FaArrowLeft /> Back to Login
+          </Link>
+          <h1 className="ps-auth-title">Reset password</h1>
+          <p className="ps-auth-subtitle">Enter your registered email to receive a reset link.</p>
 
-        <div className="p-4">
-          <div className="text-center mb-3">
-            <button
-              className="btn btn-link text-decoration-none fw-semibold"
-              onClick={() => navigate("/login")}
-            >
-              ← Back to Login
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label className="fw-semibold">Email</label>
-              <input
-                type="email"
-                className="form-control"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                style={{ borderRadius: "12px", padding: "12px" }}
-              />
+          <form onSubmit={handleSubmit} className="mt-4">
+            <div className="ps-form-group">
+              <label className="ps-form-label">Email</label>
+              <div className="ps-input-wrap">
+                <FaEnvelope className="ps-input-icon" />
+                <input
+                  type="email"
+                  className="ps-input"
+                  placeholder="you@parksmart.app"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
             </div>
 
             {alert.message && (
-              <div
-                className={`alert alert-${alert.type} animated fadeIn`}
-                role="alert"
-                style={{ borderRadius: "14px" }}
-              >
+              <div className={`alert alert-${alert.type}`} role="alert">
                 {alert.message}
               </div>
             )}
 
-            <button
-              className="btn btn-primary w-100 fw-bold"
-              type="submit"
-              disabled={loading}
-              style={{
-                borderRadius: "14px",
-                padding: "12px",
-                fontSize: "16px",
-              }}
-            >
+            <button type="submit" className="ps-btn ps-btn--primary ps-btn--block ps-btn--lg" disabled={loading}>
               {loading ? (
                 <>
-                  <span
-                    className="spinner-border spinner-border-sm me-2"
-                    aria-hidden="true"
-                  />
+                  <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
                   Sending...
                 </>
               ) : (
@@ -131,8 +75,8 @@ function ForgotPassword() {
               )}
             </button>
 
-            <p className="text-center text-muted mt-3 mb-0" style={{ fontSize: 13 }}>
-              For security, if the email exists you’ll receive a reset token.
+            <p className="text-center text-muted mt-3 mb-0 small">
+              For security, if the email exists you&apos;ll receive a reset token.
             </p>
           </form>
         </div>
@@ -142,4 +86,3 @@ function ForgotPassword() {
 }
 
 export default ForgotPassword;
-

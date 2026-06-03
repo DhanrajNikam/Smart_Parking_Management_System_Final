@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
+import PageLayout from "../components/PageLayout";
 import { generateReceiptPDF } from "../utils/receiptGenerator";
 import "./Confirmation.css";
 
@@ -9,156 +9,125 @@ function Confirmation() {
 
   const navigate = useNavigate();
 
-  const [latestBooking, setLatestBooking] = useState(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [qrImage, setQrImage] = useState("");
+  const [latestBooking, setLatestBooking] =
+    useState(null);
 
+  const [qrImage, setQrImage] =
+    useState("");
 
-  useEffect(() => {
-    console.log("LATEST BOOKING:", latestBooking);
-    if (latestBooking?.id) {
-      console.log("GENERATING QR FOR:", latestBooking.id);
-      generateQr(latestBooking.id);
-    }
-  }, [latestBooking]);
+  const [isGenerating, setIsGenerating] =
+    useState(false);
 
+  // ================= FETCH =================
 
   useEffect(() => {
     fetchLatestBooking();
   }, []);
 
+  useEffect(() => {
 
+    if (latestBooking?.id) {
+      generateQr(latestBooking.id);
+    }
 
-  // ================= FETCH BOOKING =================
+  }, [latestBooking]);
 
   const fetchLatestBooking = async () => {
 
     try {
 
-      const res = await API.get("/bookings/my?status=active");
+      const res =
+        await API.get(
+          "/bookings/my?status=active"
+        );
 
       if (res.data.length > 0) {
 
-        const booking = res.data[0];
-
-        setLatestBooking(booking);
-
-
-      } else {
-
-        const allRes = await API.get("/bookings/my");
-
-        if (allRes.data.length > 0) {
-
-          const booking = allRes.data[0];
-
-          setLatestBooking(booking);
-
-
-        }
+        setLatestBooking(res.data[0]);
 
       }
 
     } catch (error) {
 
-      console.log("Fetch booking error:", error);
+      console.log(error);
 
     }
 
   };
 
-  // ================= GENERATE QR =================
+  // ================= QR =================
 
   const generateQr = async (bookingId) => {
 
     try {
 
-      setQrImage("");
-
-      const res = await API.post(`/qr/generate/${bookingId}`);
-
-      console.log("QR RESPONSE:", res.data);
+      const res = await API.post(
+        `/qr/generate/${bookingId}`
+      );
 
       setQrImage(res.data.qr_code);
 
     } catch (error) {
 
-      console.log("QR generation error:", error);
-
-      // Keep UI deterministic: if generation fails, show "QR not generated"
-      setQrImage("");
+      console.log(error);
 
     }
 
   };
 
+  // ================= DOWNLOAD =================
 
-  // ================= RECEIPT =================
+  const handleDownloadReceipt =
+    async () => {
 
-  const receiptId = "parkSmartReceipt";
+      setIsGenerating(true);
 
-  const handleDownloadReceipt = async () => {
+      try {
 
-    if (!latestBooking) return;
+        await generateReceiptPDF({
+          elementId:
+            "parkSmartReceipt",
+          booking: latestBooking,
+          outputFileName:
+            "ParkSmart-Receipt.pdf",
+        });
 
-    setIsGenerating(true);
+      } catch (error) {
 
-    try {
+        console.log(error);
 
-      await generateReceiptPDF({
-        elementId: receiptId,
-        booking: latestBooking,
-        outputFileName:
-          `ParkSmart-Receipt-${latestBooking.booking_code || ""}.pdf`
-      });
+      } finally {
 
-    } catch (e) {
+        setIsGenerating(false);
 
-      console.log("Receipt generation error:", e);
+      }
 
-      alert("Failed to download receipt.");
+    };
 
-    } finally {
+  // ================= ROW =================
 
-      setIsGenerating(false);
+  const renderRow = (
+    icon,
+    label,
+    value
+  ) => (
 
-    }
+    <div className="sp-modern-row">
 
-  };
+      <div className="sp-modern-row-left">
 
-  // ================= PRINT =================
-
-  const handlePrint = () => {
-
-    window.print();
-
-  };
-
-  // ================= ROW UI =================
-
-  const renderRow = (icon, label, value) => (
-
-    <div className="sp-row">
-
-      <div className="sp-row-left">
-
-        <div className="sp-row-icon">
+        <div className="sp-modern-icon">
           {icon}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column"
-          }}
-        >
+        <div>
 
-          <div className="sp-row-label">
+          <div className="sp-modern-label">
             {label}
           </div>
 
-          <div className="sp-row-value">
-            {value || "-"}
+          <div className="sp-modern-value">
+            {value || "-" }
           </div>
 
         </div>
@@ -171,290 +140,304 @@ function Confirmation() {
 
   return (
 
-    <div className="sp-confirm-page">
+    <PageLayout>
 
-      <Navbar />
+      <div className="sp-modern-page">
 
-      <div className="container mt-5 mb-5">
+        <div className="sp-modern-card">
 
-        <div className="row justify-content-center">
+          {/* HEADER */}
 
-          <div className="col-lg-8">
+          <div className="sp-modern-header">
 
-            <div className="sp-confirm-card p-4 p-md-5 text-center">
+            <div>
 
-              {/* SUCCESS ICON */}
-
-              <div className="sp-icon-anim">
-
-                <div className="sp-success-badge">
-                  ✓
-                </div>
-
+              <div className="sp-success-circle">
+                ✓
               </div>
 
-              {/* TITLE */}
-
-              <h2 className="text-success sp-confirm-title mt-3 mb-2">
+              <h1 className="sp-modern-title">
                 🎉 Booking Confirmed
-              </h2>
+              </h1>
 
-              <p className="text-muted mb-4">
-                Your parking slot has been booked successfully.
+              <p className="sp-modern-subtitle">
+                Your parking slot has been
+                booked successfully.
               </p>
 
-              {/* BOOKING DETAILS */}
+            </div>
 
-              {latestBooking ? (
+            <img
+              src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop"
+              alt=""
+              className="sp-modern-car"
+            />
 
-                <div
-                  id={receiptId}
-                  className="sp-print-area"
-                >
+          </div>
 
-                  <div className="sp-summary-card p-3 p-md-4 mb-4">
+          {/* ALERT */}
 
-                    {/* BOOKING HEADER */}
+          <div className="sp-alert-box">
 
-                    <div
-                      className="sp-row"
-                      style={{ marginBottom: 10 }}
-                    >
+            <div className="sp-alert-icon">
+              ⏰
+            </div>
 
-                      <div className="sp-row-left">
+            <div>
 
-                        <div className="sp-row-icon">
-                          🧾
-                        </div>
+              <div className="sp-alert-title">
+                Parking starts in 12 mins
+              </div>
 
-                        <div
-                          style={{
-                            display: "flex",
-                            flexDirection: "column"
-                          }}
-                        >
+              <div className="sp-alert-text">
+                Please arrive on time to
+                avoid cancellation.
+              </div>
 
-                          <div className="sp-row-label">
-                            Booking ID
-                          </div>
+            </div>
 
-                          <div className="sp-row-value">
-                            {latestBooking.booking_code}
-                          </div>
+          </div>
 
-                        </div>
+          {/* DETAILS */}
 
+          {latestBooking && (
+
+            <div
+              id="parkSmartReceipt"
+              className="sp-summary-wrap"
+            >
+
+              <div className="sp-summary-grid">
+
+                {/* TOP */}
+
+                <div className="sp-grid-full">
+
+                  <div className="sp-booking-top">
+
+                    <div className="sp-modern-row-left">
+
+                      <div className="sp-modern-icon">
+                        🧾
                       </div>
 
                       <div>
 
-                        <span className="badge bg-success">
-                          {latestBooking.status}
-                        </span>
+                        <div className="sp-modern-label">
+                          Booking ID
+                        </div>
+
+                        <div className="sp-modern-value">
+                          {
+                            latestBooking.booking_code
+                          }
+                        </div>
 
                       </div>
 
                     </div>
 
-                    {/* ROWS */}
+                    <span className="sp-status-badge">
+                      Active
+                    </span>
 
-                    <div className="row g-2">
+                  </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "📍",
-                          "Parking Location",
-                          latestBooking.parking_location
-                        )}
-                      </div>
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "🅿️",
-                          "Slot Number",
-                          latestBooking.slot_number
-                        )}
-                      </div>
+                {/* ROWS */}
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "🚗",
-                          "Vehicle Number",
-                          latestBooking.vehicle_number
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "📍",
+                    "Parking Location",
+                    latestBooking.parking_location
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "🧰",
-                          "Vehicle Type",
-                          latestBooking.vehicle_type
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "🅿️",
+                    "Slot Number",
+                    latestBooking.slot_number
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "📅",
-                          "Booking Date",
-                          latestBooking.booking_date
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "🚗",
+                    "Vehicle Number",
+                    latestBooking.vehicle_number
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "⏰",
-                          "Start Time",
-                          latestBooking.start_time
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "🧰",
+                    "Vehicle Type",
+                    latestBooking.vehicle_type
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "⏳",
-                          "Duration",
-                          `${latestBooking.duration} hour(s)`
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "📅",
+                    "Booking Date",
+                    latestBooking.booking_date
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "💳",
-                          "Payment Method",
-                          latestBooking.payment_method || "-"
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "⏰",
+                    "Start Time",
+                    latestBooking.start_time
+                  )}
+                </div>
 
-                      <div className="col-12 col-md-6">
-                        {renderRow(
-                          "₹",
-                          "Total Paid",
-                          `₹${latestBooking.total_price}`
-                        )}
-                      </div>
+                <div>
+                  {renderRow(
+                    "⏳",
+                    "Duration",
+                    `${latestBooking.duration} hour(s)`
+                  )}
+                </div>
 
-                      {/* QR SECTION */}
+                <div>
+                  {renderRow(
+                    "💳",
+                    "Payment Method",
+                    latestBooking.payment_method
+                  )}
+                </div>
 
-                      <div className="col-12">
+                <div>
+                  {renderRow(
+                    "₹",
+                    "Total Paid",
+                    `₹${latestBooking.total_price}`
+                  )}
+                </div>
 
-                        <div
-                          style={{
-                            marginTop: 18,
-                            textAlign: "center"
-                          }}
-                        >
+              </div>
 
-                          <div
-                            style={{
-                              fontWeight: 900,
-                              marginBottom: 12,
-                              fontSize: 18
-                            }}
-                          >
-                            📷 Entry / Exit QR
-                          </div>
+              {/* QR */}
 
-                          {qrImage ? (
+              <div className="sp-qr-section">
 
-                            <img
-                              src={qrImage}
-                              alt="Parking QR"
-                              style={{
-                                width: 220,
-                                height: 220,
-                                objectFit: "contain",
-                                borderRadius: 16,
-                                border: "1px solid #ddd",
-                                padding: 10,
-                                background: "#fff"
-                              }}
-                            />
+                <div className="sp-qr-box">
 
-                          ) : (
+                  <div className="sp-qr-title">
+                    📷 Entry / Exit QR
+                  </div>
 
-                            <div
-                              className="text-muted"
-                              style={{
-                                padding: 30
-                              }}
-                            >
-                              QR not generated
-                            </div>
+                  {qrImage ? (
 
-                          )}
+                    <img
+                      src={qrImage}
+                      alt=""
+                      className="sp-qr-img"
+                    />
 
-                          <div
-                            className="text-muted"
-                            style={{
-                              fontSize: 12,
-                              marginTop: 8
-                            }}
-                          >
-                            Scan to Enter / Exit
-                          </div>
+                  ) : (
 
-                        </div>
+                    <div className="sp-no-qr">
+                      QR not generated
+                    </div>
 
-                      </div>
+                  )}
 
+                  <div className="sp-qr-note">
+                    Scan to Enter / Exit
+                  </div>
+
+                </div>
+
+                <div className="sp-secure-box">
+
+                  <div className="sp-secure-icon">
+                    🛡️
+                  </div>
+
+                  <div>
+
+                    <div className="sp-secure-title">
+                      Secure & Verified
+                    </div>
+
+                    <div className="sp-secure-text">
+                      Show this QR code at
+                      the entry and exit gate.
                     </div>
 
                   </div>
 
                 </div>
 
-              ) : (
-
-                <p className="text-muted">
-                  Loading booking details...
-                </p>
-
-              )}
-
-              {/* ACTION BUTTONS */}
-
-              <div className="sp-actions sp-no-print">
-
-                <button
-                  className="btn btn-success"
-                  onClick={handleDownloadReceipt}
-                  disabled={!latestBooking || isGenerating}
-                >
-                  📄 {isGenerating
-                    ? "Generating..."
-                    : "Download Receipt"}
-                </button>
-
-                <button
-                  className="btn btn-outline-primary"
-                  onClick={handlePrint}
-                  disabled={!latestBooking}
-                >
-                  🖨 Print Ticket
-                </button>
-
-                <button
-                  className="btn btn-primary"
-                  onClick={() => navigate("/mybookings")}
-                >
-                  📂 My Bookings
-                </button>
-
-                <button
-                  className="btn btn-outline-secondary"
-                  onClick={() => navigate("/dashboard")}
-                >
-                  🏠 Dashboard
-                </button>
-
               </div>
 
-              <div
-                className="sp-no-print mt-3 text-muted"
-                style={{ fontSize: 12 }}
-              >
-                Thank you for using ParkSmart
-              </div>
+            </div>
 
+          )}
+
+          {/* BUTTONS */}
+
+          <div className="sp-btn-group">
+
+            <button
+              className="sp-btn success"
+              onClick={
+                handleDownloadReceipt
+              }
+            >
+              📄 {isGenerating
+                ? "Generating..."
+                : "Download Receipt"}
+            </button>
+
+            <button
+              className="sp-btn outline"
+              onClick={() =>
+                window.print()
+              }
+            >
+              🖨 Print Ticket
+            </button>
+
+            <button
+              className="sp-btn primary"
+              onClick={() =>
+                navigate("/mybookings")
+              }
+            >
+              📂 My Bookings
+            </button>
+
+            <button
+              className="sp-btn light"
+              onClick={() =>
+                navigate("/dashboard")
+              }
+            >
+              🏠 Dashboard
+            </button>
+
+          </div>
+
+          {/* FOOTER */}
+
+          <div className="sp-footer">
+
+            <div className="sp-footer-card">
+              🔒 100% Secure Payments
+            </div>
+
+            <div className="sp-footer-card">
+              ⚡ Instant Confirmation
+            </div>
+
+            <div className="sp-footer-card">
+              🎧 24/7 Support
             </div>
 
           </div>
@@ -463,7 +446,7 @@ function Confirmation() {
 
       </div>
 
-    </div>
+    </PageLayout>
 
   );
 

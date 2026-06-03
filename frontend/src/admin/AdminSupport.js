@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import API from "../services/api";
+import AdminLayout from "./AdminLayout";
+import "../styles/supportTicketsAdmin.css";
 
 function StatusBadge({ status }) {
   const cfg = {
-    open: { className: "bg-warning text-dark", label: "Open" },
-    pending: { className: "bg-info text-dark", label: "Pending" },
-    resolved: { className: "bg-success", label: "Resolved" }
+    open: { cls: "ps-support-badge--open", label: "Open" },
+    pending: { cls: "ps-support-badge--pending", label: "Pending" },
+    resolved: { cls: "ps-support-badge--resolved", label: "Resolved" },
+    closed: { cls: "ps-support-badge--closed", label: "Closed" }
   };
-  const c = cfg[status] || { className: "bg-secondary", label: status };
-  return <span className={`badge rounded-pill ${c.className}`}>{c.label}</span>;
+
+  const c = cfg[status] || { cls: "ps-support-badge--closed", label: status || "Unknown" };
+  return <span className={`ps-support-badge ${c.cls}`}>{c.label}</span>;
 }
+
 
 function AdminSupport() {
   const [loading, setLoading] = useState(true);
@@ -101,22 +106,19 @@ function AdminSupport() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f4f7fc" }}>
-      <div
-        className="py-4"
-        style={{
-          background:
-            "linear-gradient(135deg, rgba(13,110,253,.12), rgba(139,92,246,.10), rgba(6,182,212,.10))",
-          borderBottom: "1px solid rgba(0,0,0,.04)"
-        }}
-      >
-        <div className="container">
-          <h2 className="fw-bold mb-1">Support Tickets</h2>
-          <p className="mb-0 text-muted">Reply, update status, and resolve issues.</p>
+<AdminLayout>
+        <div className="ps-admin-header">
+          <div className="ps-support-hero">
+            <div>
+              <h1 className="ps-page-title">Support Tickets</h1>
+              <p className="ps-page-subtitle">Manage and resolve customer issues efficiently</p>
+            </div>
+            <div className="ps-support-hero__art" aria-hidden="true">
+              <span style={{ fontSize: 34 }}>💬</span>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="container py-4">
         {toast.show && (
           <div
             className={`alert alert-${toast.type} shadow-sm border-0 d-flex align-items-center justify-content-between mb-4`}
@@ -157,8 +159,9 @@ function AdminSupport() {
             </div>
           </div>
 
-          <div className="table-responsive">
+          <div className="table-responsive ps-admin-support">
             <table className="table align-middle mb-0" style={{ fontSize: ".95rem" }}>
+
               <thead>
                 <tr>
                   <th>Ticket</th>
@@ -304,9 +307,7 @@ function AdminSupport() {
             </div>
           )}
         </div>
-      </div>
-    </div>
-  );
+</AdminLayout>  );
 }
 
 export default AdminSupport;

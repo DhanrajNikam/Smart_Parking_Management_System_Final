@@ -1,6 +1,6 @@
 // import { useEffect, useState } from "react";
 // import API from "../services/api";
-// import Navbar from "../components/Navbar";
+// import PageLayout from "../components/PageLayout";
 
 // function Users() {
 //   const [users, setUsers] = useState([]);
@@ -41,7 +41,7 @@
 
 //   return (
 //     <div>
-//       <Navbar />
+//
 //       <div className="container mt-4">
 //         <h2>Users Management</h2>
 
@@ -109,7 +109,7 @@
 
 import { useEffect, useState } from "react";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
+import AdminLayout from "./AdminLayout";
 
 function Users() {
   const [users, setUsers] = useState([]);
@@ -188,49 +188,25 @@ function Users() {
   };
 
   return (
-    <div>
-
-      <Navbar />
-
-      <div className="container mt-4">
-
-        {/* TITLE */}
-
-        <div className="d-flex justify-content-between align-items-center mb-4">
-
+    <AdminLayout>
+        <div className="ps-toolbar">
           <div>
-            <h2 className="fw-bold mb-1">
-              Users Management
-            </h2>
-
-            <p className="text-muted mb-0">
-              Manage all registered users
-            </p>
+            <h1 className="ps-page-title mb-1">Users management</h1>
+            <p className="ps-page-subtitle mb-0">Manage all registered users</p>
           </div>
-
-          <div className="badge bg-dark fs-6 p-2">
-            Total Users: {users.length}
-          </div>
-
+          <span className="ps-badge ps-badge--info">Total: {users.length}</span>
         </div>
 
-        {/* TABLE */}
-
-        <div className="card shadow border-0">
-
-          <div className="card-body">
-
-            <div className="table-responsive">
-
-              <table className="table table-hover align-middle">
-
-                <thead className="table-dark">
+        <div className="ps-table-wrap">
+              <table className="ps-table ps-table-cards table align-middle">
+                <thead>
 
                   <tr>
                     <th>ID</th>
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>Status</th>
                     <th>Total Bookings</th>
                     <th>Joined</th>
                     <th className="text-center">
@@ -276,6 +252,18 @@ function Users() {
 
                         <td>
 
+                          {u.is_active ? (
+                            <span className="badge bg-success">🟢 Active</span>
+                          ) : (
+                            <span className="badge bg-secondary">
+                              🔴 Deleted
+                            </span>
+                          )}
+
+                        </td>
+
+                        <td>
+
                           <span className="badge bg-success">
                             {u.total_bookings || 0}
                           </span>
@@ -292,40 +280,46 @@ function Users() {
 
                         <td>
 
-                          <div className="d-flex justify-content-center gap-2">
+                          {u.is_active ? (
+                            <div className="d-flex justify-content-center gap-2">
 
-                            {/* ROLE BUTTON */}
+                              {/* ROLE BUTTON */}
 
-                            <button
-                              className={`btn btn-sm ${
-                                u.role === "admin"
-                                  ? "btn-outline-primary"
-                                  : "btn-outline-warning"
-                              }`}
-                              onClick={() =>
-                                toggleRole(
-                                  u.id,
-                                  u.role
-                                )
-                              }
-                            >
-                              {u.role === "admin"
-                                ? "Make User"
-                                : "Make Admin"}
-                            </button>
+                              <button
+                                className={`btn btn-sm ${
+                                  u.role === "admin"
+                                    ? "btn-outline-primary"
+                                    : "btn-outline-warning"
+                                }`}
+                                onClick={() =>
+                                  toggleRole(
+                                    u.id,
+                                    u.role
+                                  )
+                                }
+                              >
+                                {u.role === "admin"
+                                  ? "Make User"
+                                  : "Make Admin"}
+                              </button>
 
-                            {/* DELETE BUTTON */}
+                              {/* DELETE BUTTON */}
 
-                            <button
-                              className="btn btn-sm btn-danger"
-                              onClick={() =>
-                                deleteUser(u.id)
-                              }
-                            >
-                              Delete
-                            </button>
+                              <button
+                                className="btn btn-sm btn-danger"
+                                onClick={() =>
+                                  deleteUser(u.id)
+                                }
+                              >
+                                Delete
+                              </button>
 
-                          </div>
+                            </div>
+                          ) : (
+                            <span className="text-danger fw-bold">
+                              Account Deleted
+                            </span>
+                          )}
 
                         </td>
 
@@ -352,15 +346,8 @@ function Users() {
 
               </table>
 
-            </div>
-
-          </div>
-
         </div>
-
-      </div>
-
-    </div>
+    </AdminLayout>
   );
 }
 

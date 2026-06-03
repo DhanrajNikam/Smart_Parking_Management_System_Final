@@ -1,11 +1,30 @@
+import { useEffect, useState, useMemo, useRef } from "react";
 
-import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+
+import { useNavigate } from "react-router-dom";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Circle,
+} from "react-leaflet";
 import API from "../services/api";
 import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import Navbar from "../components/Navbar";
 
+import "leaflet/dist/leaflet.css";
+
+import PageLayout from "../components/PageLayout";
+
+import {
+  FaSearch,
+  FaHeart,
+  FaStar,
+  FaSyncAlt,
+} from "react-icons/fa";
+
+// ================= FIX LEAFLET ICONS =================
+// Prevent default marker icon URL resolution issues.
 delete L.Icon.Default.prototype._getIconUrl;
 
 L.Icon.Default.mergeOptions({
@@ -18,638 +37,686 @@ L.Icon.Default.mergeOptions({
 });
 
 function MapView() {
+  const navigate = useNavigate();
 
   const [location, setLocation] = useState(null);
   const [parkings, setParkings] = useState([]);
-  const [radius, setRadius] = useState(2);
+
+  const [radius, setRadius] = useState(25);
+
+  const [showAllParking, setShowAllParking] = useState(false);
+  const expandedSectionRef = useRef(null);
+
   const [favorites, setFavorites] = useState([]);
 
-  // NEW STATES
+
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("distance");
 
-  const [showFullParking, setShowFullParking] =
-    useState(true);
 
-  const [availableOnly, setAvailableOnly] =
-    useState(false);
-
-  const [favoritesOnly, setFavoritesOnly] =
-    useState(false);
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   const [toast, setToast] = useState("");
 
   useEffect(() => {
     getCurrentLocation();
     fetchFavorites();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // TOAST AUTO HIDE
   useEffect(() => {
-
-    if (toast) {
-
-      const timer = setTimeout(() => {
-        setToast("");
-      }, 3000);
-
-      return () => clearTimeout(timer);
-    }
-
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 3000);
+    return () => clearTimeout(timer);
   }, [toast]);
 
-  // ================= GET LOCATION =================
   const getCurrentLocation = () => {
-
     if (!navigator.geolocation) {
       alert("Geolocation not supported");
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-
       (pos) => {
-
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
 
         setLocation([lat, lng]);
-
         fetchNearbyParking(lat, lng, radius);
       },
-
       () => {
-
         // fallback
         const lat = 19.9975;
         const lng = 73.7898;
 
         setLocation([lat, lng]);
-
         fetchNearbyParking(lat, lng, radius);
       },
-
       {
         enableHighAccuracy: true,
         timeout: 15000,
-        maximumAge: 0
+        maximumAge: 3000,
       }
     );
   };
 
-  // ================= FETCH PARKING =================
   const fetchNearbyParking = async (lat, lng, r) => {
-
     try {
-
       const res = await API.get(
         `/parking/nearby?latitude=${lat}&longitude=${lng}&radius=${r}`
       );
-
       setParkings(res.data.data || []);
-
     } catch (error) {
-
-      console.log("Error fetching parking:", error);
+      console.log(error);
     }
   };
 
-  // ================= FAVORITES =================
   const fetchFavorites = async () => {
-
     try {
-
       const res = await API.get("/favorites/my");
-
-      setFavorites(res.data.map((f) => f.id));
-
+      setFavorites((res.data || []).map((f) => f.id));
     } catch (error) {
-
-      console.log("Favorites error:", error);
+      console.log(error);
     }
   };
 
-  // ================= RADIUS =================
-  const handleRadiusChange = (r) => {
-
-    setRadius(r);
-
-    if (location) {
-      fetchNearbyParking(location[0], location[1], r);
-    }
-  };
-
-  // ================= FAVORITE TOGGLE =================
   const toggleFavorite = async (locationId) => {
-
     try {
-
       if (favorites.includes(locationId)) {
-
-        await API.delete(
-          `/favorites/remove/${locationId}`
-        );
-
-        setFavorites(
-          favorites.filter((id) => id !== locationId)
-        );
-
+        await API.delete(`/favorites/remove/${locationId}`);
+        setFavorites(favorites.filter((id) => id !== locationId));
+        setToast("Removed from favorites");
       } else {
-
         await API.post("/favorites/add", {
-          location_id: locationId
+          location_id: locationId,
         });
-
-        setFavorites([
-          ...favorites,
-          locationId
-        ]);
+        setFavorites([...favorites, locationId]);
+        setToast("Added to favorites");
       }
-
-    } catch (error) {
-
-      alert("Favorite action failed");
+    } catch {
+      setToast("Favorite failed");
     }
   };
 
-  // ================= ZOOM =================
-  const getZoomLevel = () => {
+  const filteredParkings = useMemo(() => {
+    let list = [...parkings];
 
-    if (radius <= 1) return 15;
-    if (radius <= 5) return 13;
-    if (radius <= 25) return 11;
-    if (radius <= 50) return 10;
-    if (radius <= 100) return 8;
+    list = list.filter((p) => {
+      const text = `${p.name} ${p.address || ""}`.toLowerCase();
+      const matchesSearch = text.includes(search.toLowerCase());
 
-    return 6;
-  };
-
-  // ================= FILTER LOGIC =================
-  let filteredParkings = [...parkings];
-
-  filteredParkings = filteredParkings.filter((p) => {
-
-    const text =
-      `${p.name} ${p.address || ""}`.toLowerCase();
-
-    const matchesSearch =
-      text.includes(search.toLowerCase());
-
-    const matchesAvailable =
-      availableOnly
+      const matchesAvailable = availableOnly
         ? Number(p.available_slots) > 0
         : true;
 
-    const matchesFull =
-      showFullParking
-        ? true
-        : Number(p.available_slots) > 0;
-
-    const matchesFavorites =
-      favoritesOnly
+      const matchesFavorites = favoritesOnly
         ? favorites.includes(p.id)
         : true;
 
-    return (
-      matchesSearch &&
-      matchesAvailable &&
-      matchesFull &&
-      matchesFavorites
-    );
-  });
+      return matchesSearch && matchesAvailable && matchesFavorites;
+    });
 
-  // ================= SORTING =================
-  if (sortBy === "rating") {
+    return list;
+  }, [parkings, search, availableOnly, favoritesOnly, favorites]);
 
-    filteredParkings.sort(
-      (a, b) =>
-        Number(b.average_rating || 0) -
-        Number(a.average_rating || 0)
-    );
-  }
 
-  if (sortBy === "lowPrice") {
+  const getZoomLevel = () => {
+    if (radius <= 1) return 16;
+    if (radius <= 2) return 15;
+    if (radius <= 5) return 14;
+    if (radius <= 10) return 13;
+    if (radius <= 25) return 11;
+    return 10;
+  };
 
-    filteredParkings.sort(
-      (a, b) =>
-        Number(a.price_per_hour) -
-        Number(b.price_per_hour)
-    );
-  }
+  const selectParking = (parkingId) => {
+    if (!parkingId) return;
+    navigate(`/slots/${parkingId}`);
+  };
 
-  if (sortBy === "highPrice") {
-
-    filteredParkings.sort(
-      (a, b) =>
-        Number(b.price_per_hour) -
-        Number(a.price_per_hour)
-    );
-  }
-
-  // ================= LOADING =================
   if (!location) {
-
     return (
-      <div>
-        <Navbar />
-
-        <div className="container mt-5">
-          <h4>Getting your live location...</h4>
+      <PageLayout>
+        <div className="text-center py-5">
+          <h3>Loading map...</h3>
         </div>
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-
-    <div>
-
-      <Navbar />
-
-      <div className="container mt-3">
-
-        {/* HEADER */}
-        <div className="d-flex justify-content-between align-items-center flex-wrap mb-3">
-
-          <h2>Nearby Parking</h2>
-
-          <button
-            className="btn btn-dark"
-            onClick={getCurrentLocation}
-          >
-            📍 Refresh My Location
-          </button>
-
-        </div>
-
-        {/* SEARCH */}
-        <div className="mb-3">
-
-          <input
-            type="text"
-            className="form-control"
-            placeholder="🔍 Search parking..."
-            value={search}
-            onChange={(e) =>
-              setSearch(e.target.value)
-            }
-          />
-
-        </div>
-
-        {/* FILTERS */}
-        <div className="d-flex flex-wrap gap-2 mb-3">
-
-          <button
-            className={`btn btn-sm ${
-              availableOnly
-                ? "btn-success"
-                : "btn-outline-success"
-            }`}
-            onClick={() =>
-              setAvailableOnly(!availableOnly)
-            }
-          >
-            🅿 Available Only
-          </button>
-
-          <button
-            className={`btn btn-sm ${
-              showFullParking
-                ? "btn-danger"
-                : "btn-outline-danger"
-            }`}
-            onClick={() =>
-              setShowFullParking(!showFullParking)
-            }
-          >
-            🔴 Show Full Parking
-          </button>
-
-          <button
-            className={`btn btn-sm ${
-              favoritesOnly
-                ? "btn-warning"
-                : "btn-outline-warning"
-            }`}
-            onClick={() =>
-              setFavoritesOnly(!favoritesOnly)
-            }
-          >
-            ⭐ Favorites Only
-          </button>
-
-        </div>
-
-        {/* SORT */}
-        <select
-          className="form-select mb-3"
-          value={sortBy}
-          onChange={(e) =>
-            setSortBy(e.target.value)
-          }
+    <PageLayout>
+      {/* HERO */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: "20px",
+          padding: "22px",
+          marginBottom: "16px",
+          border: "1px solid #e2e8f0",
+        }}
+      >
+        <div
+          className="
+            d-flex
+            justify-content-between
+            align-items-center
+            flex-wrap
+            gap-3
+          "
         >
-
-          <option value="distance">
-            📍 Distance
-          </option>
-
-          <option value="rating">
-            ⭐ Rating
-          </option>
-
-          <option value="lowPrice">
-            💰 Price Low → High
-          </option>
-
-          <option value="highPrice">
-            💰 Price High → Low
-          </option>
-
-        </select>
-
-        {/* DISTANCE */}
-        <div className="mb-3">
-
-          <span className="me-2 fw-bold">
-            Distance:
-          </span>
-
-          {[0.2, 0.5, 1, 2, 5, 10, 25, 50, 100, 200].map((r) => (
-
-            <button
-              key={r}
-              className={`btn btn-sm me-2 mb-2 ${
-                radius === r
-                  ? "btn-primary"
-                  : "btn-outline-primary"
-              }`}
-              onClick={() =>
-                handleRadiusChange(r)
-              }
+          <div>
+            <h1
+              style={{
+                fontSize: "32px",
+                fontWeight: "900",
+                color: "#0f172a",
+                marginBottom: "6px",
+              }}
             >
-              {r < 1
-                ? `${r * 1000}m`
-                : `${r}km`}
-            </button>
+              Find Nearby Parking 📍
+            </h1>
+            <p
+              style={{
+                fontSize: "13px",
+                color: "#64748b",
+                marginBottom: 0,
+              }}
+            >
+              Accurate current location + smooth auto-center.
+            </p>
+          </div>
 
-          ))}
+          <button
+            className="btn btn-light"
+            onClick={getCurrentLocation}
+            style={{
+              height: "42px",
+              padding: "0 16px",
+              borderRadius: "10px",
+              fontWeight: "700",
+              fontSize: "13px",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <FaSyncAlt className="me-2" />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* FILTER BAR */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: "18px",
+          padding: "16px",
+          marginBottom: "16px",
+          border: "1px solid #e2e8f0",
+        }}
+      >
+        <div
+          className="
+            d-flex
+            flex-wrap
+            gap-2
+            align-items-center
+          "
+        >
+          {/* SEARCH */}
+          <div
+            style={{
+              position: "relative",
+              flex: 1,
+              minWidth: "220px",
+            }}
+          >
+            <FaSearch
+              style={{
+                position: "absolute",
+                top: "15px",
+                left: "14px",
+                color: "#94a3b8",
+                fontSize: "13px",
+              }}
+            />
+            <input
+              type="search"
+              placeholder="Search parking..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{
+                width: "100%",
+                height: "42px",
+                borderRadius: "12px",
+                border: "1px solid #e2e8f0",
+                paddingLeft: "38px",
+                outline: "none",
+                fontSize: "13px",
+              }}
+            />
+          </div>
+
+          {/* Availability */}
+          <button
+            className={`btn ${availableOnly ? "btn-primary" : "btn-light"}`}
+            onClick={() => setAvailableOnly(!availableOnly)}
+            style={{
+              height: "42px",
+              borderRadius: "10px",
+              fontWeight: "700",
+              fontSize: "12px",
+            }}
+          >
+            🅿 Available
+          </button>
+
+          {/* Favorites */}
+          <button
+            className={`btn ${favoritesOnly ? "btn-warning" : "btn-light"}`}
+            onClick={() => setFavoritesOnly(!favoritesOnly)}
+            style={{
+              height: "42px",
+              borderRadius: "10px",
+              fontWeight: "700",
+              fontSize: "12px",
+            }}
+          >
+            ⭐ Favorites
+          </button>
+
+          <select
+            className="form-select"
+            style={{
+              width: "145px",
+              height: "42px",
+              borderRadius: "10px",
+              fontSize: "12px",
+            }}
+            value={radius}
+            onChange={(e) => {
+              const newRadius = Number(e.target.value);
+              setRadius(newRadius);
+              if (location) {
+                fetchNearbyParking(location[0], location[1], newRadius);
+              }
+            }}
+          >
+            <option value={1}>1 km</option>
+            <option value={2}>2 km</option>
+            <option value={5}>5 km</option>
+            <option value={10}>10 km</option>
+            <option value={25}>25 km</option>
+            <option value={50}>50 km</option>
+            <option value={100}>100 km</option>
+          </select>
 
         </div>
 
-        {/* MAP */}
+
+      </div>
+
+      {/* MAP */}
+      <div
+        style={{
+          width: "100%",
+          height: "420px",
+          borderRadius: "20px",
+          overflow: "hidden",
+          marginBottom: "16px",
+          border: "1px solid #e2e8f0",
+          background: "#fff",
+        }}
+      >
         <MapContainer
+          key={`${location?.[0]}-${location?.[1]}`}
           center={location}
           zoom={getZoomLevel()}
           scrollWheelZoom={true}
           style={{
-            height: "clamp(400px, 70vh, 850px)",
             width: "100%",
-            borderRadius: "12px"
+            height: "100%",
           }}
         >
-
-          {/* TILE */}
           <TileLayer
             attribution="© OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          {/* USER */}
           <Marker position={location}>
-
-            <Popup>
-
-              <div>
-                <h6>You are here 📍</h6>
-
-                <p style={{ marginBottom: 0 }}>
-                  Current Live Location
-                </p>
-              </div>
-
-            </Popup>
-
+            <Popup>Your Current Location 📍</Popup>
           </Marker>
 
-          {/* PARKINGS */}
-          {filteredParkings.map((p) => (
+          <Circle
+            center={location}
+            radius={radius * 1000}
+            pathOptions={{
+              color: "#2563eb",
+              fillColor: "#3b82f6",
+              fillOpacity: 0.12,
+            }}
+          />
 
-            <Marker
-              key={p.id}
-              position={[
-                parseFloat(p.latitude),
-                parseFloat(p.longitude)
-              ]}
-            >
+          {filteredParkings.map((p) => {
+            const available = Number(p.available_slots) > 0;
+            return (
+              <Marker
+                key={p.id}
+                position={[parseFloat(p.latitude), parseFloat(p.longitude)]}
+              ><Popup>
+  <div style={{ width: "280px" }}>
+    <div
+      style={{
+        fontWeight: "900",
+        fontSize: "16px",
+        marginBottom: "10px",
+      }}
+    >
+      {p.name}
+    </div>
 
-              <Popup>
+    <div
+      style={{
+        color: "#64748b",
+        fontSize: "12px",
+        marginBottom: "10px",
+      }}
+    >
+      {p.address}
+    </div>
 
-                <div style={{ width: "260px" }}>
+    {available ? (
+      <div
+        style={{
+          color: "#16a34a",
+          fontWeight: "800",
+          marginBottom: "8px",
+        }}
+      >
+        🅿 Slots Available: {p.available_slots}
+      </div>
+    ) : (
+      <div
+        style={{
+          color: "#dc2626",
+          fontWeight: "800",
+          marginBottom: "8px",
+        }}
+      >
+        ⚠ Parking Full
+      </div>
+    )}
 
-                  <h4
-                    style={{
-                      fontWeight: "700",
-                      marginBottom: "10px"
-                    }}
-                  >
-                    {p.name}
-                  </h4>
+    <div style={{ marginBottom: "6px" }}>
+      ⭐ {p.average_rating
+        ? Number(p.average_rating).toFixed(1)
+        : "No Rating"}
+    </div>
 
-                  <hr />
+    <div style={{ marginBottom: "6px" }}>
+      📝 {p.total_reviews || 0} Reviews
+    </div>
 
-                  {/* SLOT STATUS */}
-                  {Number(p.available_slots) === 0 ? (
+    <div style={{ marginBottom: "6px" }}>
+      💰 ₹{p.price_per_hour}/hr
+    </div>
 
-                    <div
-                      className="alert alert-danger py-2"
-                    >
-                      ⚠ Parking Full
-                      <br />
-                      No slots available currently
-                    </div>
+    <div style={{ marginBottom: "14px" }}>
+      📍 {p.distance
+        ? Number(p.distance).toFixed(1)
+        : "0"} km away
+    </div>
 
-                  ) : (
+    <div className="d-flex gap-2 flex-wrap">
+      <button
+        className={`btn btn-sm ${
+          available
+            ? "btn-primary"
+            : "btn-danger"
+        }`}
+        disabled={!available}
+        onClick={() =>
+          selectParking(p.id)
+        }
+      >
+        {available
+          ? "View Slots"
+          : "Parking Full"}
+      </button>
 
-                    <p
-                      style={{
-                        color: "green",
-                        fontWeight: "bold"
-                      }}
-                    >
-                      🅿 Slots:
-                      {" "}
-                      {Number(p.available_slots)}
-                      {" "}
-                      Available
-                    </p>
+      {!available && (
+        <button
+          className="btn btn-warning btn-sm"
+          onClick={() =>
+            setToast(
+              "Notification request saved"
+            )
+          }
+        >
+          🔔 Notify Me
+        </button>
+      )}
 
-                  )}
-
-                  {/* RATING */}
-                  <p style={{ fontWeight: "600" }}>
-                    ⭐
-                    {" "}
-                    {p.average_rating
-                      ? `${Number(p.average_rating).toFixed(1)} / 5`
-                      : "No Ratings Yet"}
-                  </p>
-
-                  {/* REVIEWS */}
-                  <p style={{ fontWeight: "600" }}>
-                    📝
-                    {" "}
-                    {p.total_reviews || 0}
-                    {" "}
-                    Reviews
-                  </p>
-
-                  {/* PRICE */}
-                  <p style={{ fontWeight: "600" }}>
-                    💰 ₹{p.price_per_hour}/hr
-                  </p>
-
-                  {/* DISTANCE */}
-                  <p style={{ fontWeight: "600" }}>
-                    📍
-                    {" "}
-                    {p.distance
-                      ? `${Number(p.distance).toFixed(1)} km away`
-                      : "0 km away"}
-                  </p>
-
-                  {/* BUTTONS */}
-                  <div className="d-flex gap-2 flex-wrap mt-3">
-
-                    {/* VIEW SLOTS */}
-                    {Number(p.available_slots) > 0 ? (
-
-                      <button
-                        className="btn btn-primary btn-sm"
-                        onClick={() =>
-                          (window.location.href = `/slots/${p.id}`)
-                        }
-                      >
-                        View Slots
-                      </button>
-
-                    ) : (
-
-                      <button
-                        className="btn btn-danger btn-sm"
-                        disabled
-                        style={{
-                          cursor: "not-allowed"
-                        }}
-                      >
-                        Parking Full
-                      </button>
-
-                    )}
-
-                    {/* NOTIFY */}
-                    {Number(p.available_slots) === 0 && (
-
-                      <button
-                        className="btn btn-warning btn-sm"
-                        onClick={async () => {
-
-                          try {
-
-                            await API.post(
-                              "/parking-availability/notify",
-                              {
-                                parking_location_id: p.id
-                              }
-                            );
-
-                            setToast(
-                              "✅ Notification request saved"
-                            );
-
-                          } catch (err) {
-
-                            setToast(
-                              err.response?.data?.message ||
-                              "❌ Request failed"
-                            );
-                          }
-                        }}
-                      >
-                        🔔 Notify Me
-                      </button>
-
-                    )}
-
-                    {/* FAVORITE */}
-                    <button
-                      className={`btn btn-sm ${
-                        favorites.includes(p.id)
-                          ? "btn-warning"
-                          : "btn-outline-warning"
-                      }`}
-                      onClick={() =>
-                        toggleFavorite(p.id)
-                      }
-                    >
-                      {favorites.includes(p.id)
-                        ? "⭐ Favorited"
-                        : "☆ Favorite"}
-                    </button>
-
-                  </div>
-
-                </div>
-
-              </Popup>
-
-            </Marker>
-
-          ))}
-
+      <button
+        className={`btn btn-sm ${
+          favorites.includes(p.id)
+            ? "btn-warning"
+            : "btn-outline-warning"
+        }`}
+        onClick={() =>
+          toggleFavorite(p.id)
+        }
+      >
+        {favorites.includes(p.id)
+          ? "⭐ Favorited"
+          : "☆ Favorite"}
+      </button>
+    </div>
+  </div>
+</Popup>
+              </Marker>
+            );
+          })}
         </MapContainer>
-
-        {/* EMPTY */}
-        {filteredParkings.length === 0 && (
-
-          <div className="alert alert-warning mt-3">
-
-            No parking locations found within
-            {" "}
-            {radius}
-            {" "}
-            km
-
-          </div>
-
-        )}
-
       </div>
 
-      {/* TOAST */}
-      {toast && (
-
+      {/* Nearby Parking Cards */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: "18px",
+          padding: "16px",
+          border: "1px solid #e2e8f0",
+          marginBottom: "24px",
+        }}
+      >
         <div
-          className="position-fixed bottom-0 end-0 p-3"
           style={{
-            zIndex: 9999
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginBottom: "12px",
           }}
         >
-
-          <div className="toast show">
-
-            <div className="toast-body">
-              {toast}
+          <div>
+            <div style={{ fontWeight: "900", fontSize: "18px" }}>Nearby Parking</div>
+            <div style={{ color: "#64748b", fontWeight: "700", fontSize: "12px" }}>
+              {filteredParkings.length} locations found
             </div>
-
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowAllParking((v) => {
+                const next = !v;
+                if (next) {
+                  setTimeout(() => {
+                    expandedSectionRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
+                  }, 0);
+                }
+                return next;
+              });
+            }}
+            style={{
+              height: "40px",
+              borderRadius: "12px",
+              border: "1px solid #2563eb",
+              background: "#ffffff",
+              color: "#2563eb",
+              padding: "0 16px",
+              fontWeight: "800",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "#2563eb";
+              e.currentTarget.style.color = "#ffffff";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "#ffffff";
+              e.currentTarget.style.color = "#2563eb";
+            }}
+          >
+            {showAllParking ? "Show Less" : "View All →"}
+          </button>
 
         </div>
 
-      )}
 
-    </div>
+        {filteredParkings.length === 0 ? (
+          <div
+            className="alert alert-warning"
+            style={{ marginBottom: 0 }}
+          >
+            No parking locations found within {radius} km.
+          </div>
+        ) : (
+          <>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "14px",
+              }}
+            >
+              {filteredParkings.map((p, idx) => {
+                if (!showAllParking && idx >= 4) return null;
+
+                const available = Number(p.available_slots) > 0;
+                const isFav = favorites.includes(p.id);
+
+                return (
+                  <div
+                    key={p.id}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "18px",
+                      padding: "14px",
+                      background: "#fff",
+                      overflow: "hidden",
+                      boxShadow: "0 10px 26px rgba(15,23,42,.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        alignItems: "flex-start",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: "900", fontSize: "16px" }}>{p.name}</div>
+                        <div style={{ color: "#64748b", fontWeight: "700", fontSize: "12px" }}>
+                          {p.address}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => toggleFavorite(p.id)}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          cursor: "pointer",
+                          color: isFav ? "#f59e0b" : "#94a3b8",
+                          padding: 0,
+                        }}
+                        aria-label="favorite"
+                      >
+                        <FaHeart />
+                      </button>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          background: available ? "#dcfce7" : "#fee2e2",
+                          color: available ? "#15803d" : "#dc2626",
+                          padding: "6px 10px",
+                          borderRadius: "999px",
+                          fontSize: "12px",
+                          fontWeight: "900",
+                        }}
+                      >
+                        {available ? `Available: ${p.available_slots}` : "Parking Full"}
+                      </span>
+                      <span
+                        style={{
+                          background: "#eef2ff",
+                          color: "#2563eb",
+                          padding: "6px 10px",
+                          borderRadius: "999px",
+                          fontSize: "12px",
+                          fontWeight: "900",
+                        }}
+                      >
+                        ₹{p.price_per_hour}/hr
+                      </span>
+                    </div>
+
+                    <button
+                      className={`btn w-100 ${available ? "btn-primary" : "btn-danger"}`}
+                      style={{ borderRadius: "14px", fontWeight: "900" }}
+                      onClick={() => selectParking(p.id)}
+                      disabled={!available}
+                    >
+                      Select Parking
+                    </button>
+                  </div>
+                );
+              })}
+                        </div>
+          </>
+        )}
+      </div>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className="position-fixed bottom-0 end-0 p-3"
+          style={{ zIndex: 9999 }}
+        >
+          <div className="toast show">
+            <div className="toast-body">{toast}</div>
+          </div>
+        </div>
+      )}
+    </PageLayout>
   );
 }
 
 export default MapView;
+

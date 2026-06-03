@@ -2,20 +2,52 @@ const express = require("express");
 const router = express.Router();
 
 const { verifyToken, verifyAdmin } = require("../middleware/authMiddleware");
-
 const supportController = require("../controllers/supportController");
 
+// ================= USER =================
 
-// User: create ticket
-router.post("/tickets", verifyToken, supportController.createTicket);
+// Create ticket
+router.post(
+  "/tickets",
+  verifyToken,
+  supportController.createTicket
+);
 
-// User: list tickets
-router.get("/my-tickets", verifyToken, supportController.getMyTickets);
+// Get my tickets
+router.get(
+  "/my-tickets",
+  verifyToken,
+  supportController.getMyTickets
+);
 
-// Admin: list all tickets
-router.get("/tickets", verifyToken, verifyAdmin, supportController.getAllTickets);
+// Get my bookings (NEW)
+router.get(
+  "/my-bookings",
+  verifyToken,
+  supportController.getUserBookings
+);
 
-// Admin: reply to ticket
+// ================= USER =================
+
+// Get single ticket details (for TicketDetails page)
+router.get(
+  "/ticket/:id",
+  verifyToken,
+  supportController.getTicketById
+);
+
+// ================= ADMIN =================
+
+
+// Get all tickets
+router.get(
+  "/tickets",
+  verifyToken,
+  verifyAdmin,
+  supportController.getAllTickets
+);
+
+// Reply to ticket
 router.post(
   "/tickets/:id/reply",
   verifyToken,
@@ -23,7 +55,7 @@ router.post(
   supportController.replyToTicket
 );
 
-// Admin: update status
+// Update ticket status
 router.put(
   "/tickets/:id/status",
   verifyToken,
@@ -32,4 +64,3 @@ router.put(
 );
 
 module.exports = router;
-

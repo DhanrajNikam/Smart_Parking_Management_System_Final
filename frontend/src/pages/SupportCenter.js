@@ -1,551 +1,446 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
 import API from "../services/api";
+import PageLayout from "../components/PageLayout";
 
-function StatusBadge({ status }) {
-  const cfg = {
-    open: { className: "bg-warning text-dark", label: "Open" },
-    pending: { className: "bg-info text-dark", label: "Pending" },
-    resolved: { className: "bg-success", label: "Resolved" }
-  };
+import { FaHeadset, FaPaperPlane, FaArrowRight } from "react-icons/fa";
 
-  const c = cfg[status] || {
-    className: "bg-secondary",
-    label: status
-  };
-
-  return (
-    <span className={`badge rounded-pill ${c.className}`}>
-      {c.label}
-    </span>
-  );
-}
+const STORAGE_KEY = "support_selected_booking";
 
 function SupportCenter() {
+  const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [tickets, setTickets] = useState([]);
-
-  const [filters, setFilters] = useState({
-    status: "",
-    search: ""
+  const [selectedBooking, setSelectedBooking] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
   });
 
   const [form, setForm] = useState({
     subject: "",
     issue_type: "Booking Issue",
-    booking_id: "",
-    message: ""
+    message: "",
   });
 
   const [toast, setToast] = useState({
     show: false,
     type: "success",
-    message: ""
+    message: "",
   });
 
   const showToast = (type, message) => {
-
-    setToast({
-      show: true,
-      type,
-      message
-    });
-
+    setToast({ show: true, type, message });
     setTimeout(() => {
-      setToast((t) => ({
-        ...t,
-        show: false
-      }));
+      setToast((t) => ({ ...t, show: false }));
     }, 3000);
   };
 
-  const fetchTickets = async () => {
-
-    try {
-
-      setLoading(true);
-
-      const res = await API.get("/support/my-tickets");
-
-setTickets(Array.isArray(res.data.tickets)
-  ? res.data.tickets
-  : []);
-    } catch (error) {
-
-      console.log(error);
-
-      showToast(
-        "danger",
-        error?.response?.data?.message || "Failed to load tickets"
-      );
-
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchTickets();
+    const handler = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        setSelectedBooking(raw ? JSON.parse(raw) : null);
+      } catch {
+        setSelectedBooking(null);
+      }
+    };
+
+    window.addEventListener("storage", handler);
+    return () => window.removeEventListener("storage", handler);
   }, []);
 
-  const handleCreateTicket = async (e) => {
+  const bookingIdForApi = useMemo(() => {
+    // Backend createTicket expects booking_id to be booking_code.
+    // Our selection stores booking_id as booking_code.
+    return selectedBooking?.booking_id || selectedBooking?.booking_code || null;
+  }, [selectedBooking]);
 
+  const bookingCard = useMemo(() => {
+    if (!selectedBooking) return null;
+
+    return {
+      bookingCode: selectedBooking.booking_code || selectedBooking.booking_id || "—",
+      bookingDate: selectedBooking.booking_date || "—",
+      status: selectedBooking.status || "—",
+      parkingName: selectedBooking.parking_name || selectedBooking.parking_location || "—",
+    };
+  }, [selectedBooking]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
-
       setSubmitting(true);
 
+      // booking_id is optional in backend, but spec says use attached booking.
       const payload = {
         subject: form.subject,
         issue_type: form.issue_type,
-        booking_id: form.booking_id || null,
-        message: form.message
+        message: form.message,
+        booking_id: bookingIdForApi,
       };
 
-      const res = await API.post(
-        "/support/tickets",
-        payload
-      );
+      const res = await API.post("/support/tickets", payload);
 
-      showToast(
-        "success",
-        res.data?.message || "Ticket submitted successfully"
-      );
+      showToast("success", res.data?.message || "Ticket submitted successfully");
 
       setForm({
         subject: "",
         issue_type: "Booking Issue",
-        booking_id: "",
-        message: ""
+        message: "",
       });
 
-      fetchTickets();
-
+      // Stay on /support-center after successful submit
+      // (No redirect)
     } catch (error) {
-
-      console.log(error);
-
+      console.error(error);
       showToast(
         "danger",
         error?.response?.data?.message || "Server error"
       );
-
     } finally {
       setSubmitting(false);
     }
   };
 
-  const filteredTickets = tickets.filter((t) => {
-
-    const matchStatus =
-      !filters.status || t.status === filters.status;
-
-    const matchSearch =
-      !filters.search ||
-      t.ticket_code?.toLowerCase().includes(filters.search.toLowerCase()) ||
-      t.subject?.toLowerCase().includes(filters.search.toLowerCase());
-
-    return matchStatus && matchSearch;
-  });
-
   return (
-    <div style={{ minHeight: "100vh", background: "#f4f7fc" }}>
-
-      {/* HEADER */}
+    <PageLayout>
+      {/* HERO */}
       <div
-        className="py-4"
         style={{
-          background:
-            "linear-gradient(135deg, rgba(13,110,253,.12), rgba(139,92,246,.10), rgba(6,182,212,.10))"
+          borderRadius: 34,
+          padding: "36px 42px",
+          marginBottom: 30,
+          position: "relative",
+          overflow: "hidden",
+          background: "linear-gradient(135deg,#0f172a,#1e3a8a,#2563eb)",
+          boxShadow: "0 25px 60px rgba(37,99,235,.16)",
         }}
       >
-        <div className="container">
+        {/* GLOW */}
+        <div
+          style={{
+            position: "absolute",
+            top: -120,
+            right: -120,
+            width: 280,
+            height: 280,
+            borderRadius: "50%",
+            background: "rgba(255,255,255,.08)",
+            filter: "blur(20px)",
+          }}
+        />
 
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-
-            <div>
-              <h2 className="fw-bold mb-1">
-                Support Center
-              </h2>
-
-              <p className="text-muted mb-0">
-                Raise a ticket, track status, and get admin replies.
-              </p>
-            </div>
-
-            <div className="d-flex gap-2">
-
-              <Link
-                to="/mybookings"
-                className="btn btn-outline-primary"
-                style={{ borderRadius: 14 }}
-              >
-                Attach Booking ID
-              </Link>
-
-              <button
-                className="btn btn-primary"
-                style={{ borderRadius: 14 }}
-                onClick={() => {
-                  const el = document.getElementById("raise-ticket");
-
-                  if (el) {
-                    el.scrollIntoView({
-                      behavior: "smooth"
-                    });
-                  }
-                }}
-              >
-                Raise Ticket
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-      </div>
-
-      {/* BODY */}
-      <div className="container py-4">
-
-        {/* TOAST */}
-        {toast.show && (
-          <div className={`alert alert-${toast.type}`}>
-            {toast.message}
-          </div>
-        )}
-
-        <div className="row g-4">
-
-          {/* FORM */}
-          <div className="col-lg-5">
-
+        <div
+          className="d-flex justify-content-between align-items-center flex-wrap gap-4"
+          style={{ position: "relative", zIndex: 2 }}
+        >
+          <div>
             <div
-              id="raise-ticket"
-              className="card border-0 shadow-sm"
               style={{
-                borderRadius: 20,
-                overflow: "hidden"
+                color: "rgba(255,255,255,.7)",
+                fontWeight: 700,
+                marginBottom: 10,
+                letterSpacing: "1px",
               }}
             >
+              SUPPORT CENTER
+            </div>
 
-              <div
-                className="p-4 text-white"
+            <h1
+              style={{
+                color: "#fff",
+                fontWeight: 900,
+                fontSize: "3rem",
+                marginBottom: 14,
+              }}
+            >
+              Need Help? 🎧
+            </h1>
+
+            <p
+              style={{
+                color: "rgba(255,255,255,.82)",
+                fontSize: "1.05rem",
+                marginBottom: 0,
+              }}
+            >
+              Raise tickets, track issue status and get instant support from the ParkSmart team.
+            </p>
+          </div>
+
+          <div className="d-flex gap-3 flex-wrap">
+            <Link to="/my-support-tickets" style={{ textDecoration: "none" }}>
+              <button
+                className="btn"
                 style={{
-                  background:
-                    "linear-gradient(135deg, #0d6efd, #38bdf8)"
+                  background: "rgba(255,255,255,.14)",
+                  border: "1px solid rgba(255,255,255,.18)",
+                  color: "#fff",
+                  backdropFilter: "blur(10px)",
+                  borderRadius: 18,
+                  padding: "14px 22px",
+                  fontWeight: 800,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
                 }}
               >
-                <h4 className="fw-bold">
-                  Raise Support Ticket
-                </h4>
-
-                <p className="mb-0">
-                  Describe your issue.
-                </p>
-              </div>
-
-              <div className="p-4">
-
-                <form onSubmit={handleCreateTicket}>
-
-                  <div className="mb-3">
-
-                    <label className="form-label fw-semibold">
-                      Subject
-                    </label>
-
-                    <input
-                      type="text"
-                      className="form-control"
-                      style={{ borderRadius: 14 }}
-                      required
-                      value={form.subject}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          subject: e.target.value
-                        })
-                      }
-                      placeholder="Enter subject"
-                    />
-
-                  </div>
-
-                  <div className="mb-3">
-
-                    <label className="form-label fw-semibold">
-                      Issue Type
-                    </label>
-
-                    <select
-                      className="form-select"
-                      style={{ borderRadius: 14 }}
-                      value={form.issue_type}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          issue_type: e.target.value
-                        })
-                      }
-                    >
-                      <option value="Booking Issue">
-                        Booking Issue
-                      </option>
-
-                      <option value="Refund Issue">
-                        Refund Issue
-                      </option>
-
-                      <option value="Payment Issue">
-                        Payment Issue
-                      </option>
-
-                      <option value="Slot/Parking Issue">
-                        Slot/Parking Issue
-                      </option>
-
-                      <option value="Emergency Issue">
-                        Emergency Issue
-                      </option>
-
-                    </select>
-
-                  </div>
-
-                  <div className="mb-3">
-
-                    <label className="form-label fw-semibold">
-                      Booking ID (optional)
-                    </label>
-
-                    <input
-                      type="text"
-                      className="form-control"
-                      style={{ borderRadius: 14 }}
-                      value={form.booking_id}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          booking_id: e.target.value
-                        })
-                      }
-                      placeholder="Enter booking code"
-                    />
-
-                  </div>
-
-                  <div className="mb-3">
-
-                    <label className="form-label fw-semibold">
-                      Message
-                    </label>
-
-                    <textarea
-                      className="form-control"
-                      style={{
-                        borderRadius: 14,
-                        minHeight: 120
-                      }}
-                      required
-                      value={form.message}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          message: e.target.value
-                        })
-                      }
-                      placeholder="Describe the issue"
-                    />
-
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn btn-primary w-100"
-                    style={{
-                      borderRadius: 14,
-                      padding: 12
-                    }}
-                    disabled={submitting}
-                  >
-                    {submitting
-                      ? "Submitting..."
-                      : "Submit Ticket"}
-                  </button>
-
-                </form>
-
-              </div>
-
-            </div>
-
+                <span style={{ fontSize: 18 }}>🎫</span>
+                My Support Tickets
+                <FaArrowRight />
+              </button>
+            </Link>
           </div>
-
-          {/* TICKETS */}
-          <div className="col-lg-7">
-
-            <div
-              className="card border-0 shadow-sm"
-              style={{ borderRadius: 20 }}
-            >
-
-              <div className="p-4">
-
-                <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-
-                  <div>
-
-                    <h4 className="fw-bold mb-1">
-                      My Tickets
-                    </h4>
-
-                    <p className="text-muted mb-0">
-                      Track all your support tickets
-                    </p>
-
-                  </div>
-
-                  <div className="d-flex gap-2 flex-wrap">
-
-                    <select
-                      className="form-select"
-                      style={{
-                        width: 160,
-                        borderRadius: 14
-                      }}
-                      value={filters.status}
-                      onChange={(e) =>
-                        setFilters({
-                          ...filters,
-                          status: e.target.value
-                        })
-                      }
-                    >
-                      <option value="">
-                        All Status
-                      </option>
-
-                      <option value="open">
-                        Open
-                      </option>
-
-                      <option value="pending">
-                        Pending
-                      </option>
-
-                      <option value="resolved">
-                        Resolved
-                      </option>
-
-                    </select>
-
-                    <input
-                      type="text"
-                      className="form-control"
-                      style={{
-                        width: 240,
-                        borderRadius: 14
-                      }}
-                      value={filters.search}
-                      onChange={(e) =>
-                        setFilters({
-                          ...filters,
-                          search: e.target.value
-                        })
-                      }
-                      placeholder="Search ticket"
-                    />
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              <div className="table-responsive">
-
-                <table className="table align-middle mb-0">
-
-                  <thead>
-                    <tr>
-                      <th>Ticket</th>
-                      <th>Subject</th>
-                      <th>Type</th>
-                      <th>Status</th>
-                      <th>Reply</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-
-                    {loading ? (
-                      <tr>
-                        <td
-                          colSpan="5"
-                          className="text-center py-5"
-                        >
-                          Loading...
-                        </td>
-                      </tr>
-                    ) : filteredTickets.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan="5"
-                          className="text-center py-5"
-                        >
-                          No tickets found
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredTickets.map((t) => (
-                        <tr key={t.id}>
-
-                          <td className="fw-semibold">
-                            {t.ticket_code}
-                          </td>
-
-                          <td>
-                            {t.subject}
-                          </td>
-
-                          <td>
-                            {t.issue_type}
-                          </td>
-
-                          <td>
-                            <StatusBadge status={t.status} />
-                          </td>
-
-                          <td>
-                            {t.admin_reply || "-"}
-                          </td>
-
-                        </tr>
-                      ))
-                    )}
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-            </div>
-
-          </div>
-
         </div>
-
       </div>
 
-    </div>
+      {/* TOAST */}
+      {toast.show && (
+        <div
+          style={{
+            background: toast.type === "success" ? "#dcfce7" : "#fee2e2",
+            color: toast.type === "success" ? "#166534" : "#dc2626",
+            borderRadius: 18,
+            padding: "16px 20px",
+            marginBottom: 24,
+            fontWeight: 800,
+            border: "1px solid rgba(0,0,0,.04)",
+          }}
+        >
+          {toast.message}
+        </div>
+      )}
+
+      <div className="row g-4">
+        {/* FORM */}
+        <div className="col-lg-6">
+          <div
+            style={{
+              background: "rgba(255,255,255,.82)",
+              backdropFilter: "blur(16px)",
+              borderRadius: 30,
+              overflow: "hidden",
+              border: "1px solid rgba(226,232,240,.8)",
+              boxShadow: "0 10px 30px rgba(15,23,42,.05)",
+            }}
+          >
+            <div
+              style={{
+                padding: "28px 30px",
+                background: "linear-gradient(135deg,#2563eb,#06b6d4)",
+                color: "#fff",
+              }}
+            >
+              <div
+                className="d-flex align-items-center gap-3 mb-2"
+                style={{}}
+              >
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 18,
+                    background: "rgba(255,255,255,.16)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 22,
+                  }}
+                >
+                  <FaHeadset />
+                </div>
+
+                <div>
+                  <h3 style={{ fontWeight: 900, marginBottom: 4 }}>Submit Ticket</h3>
+                  <div style={{ opacity: 0.85 }}>Describe your issue and we’ll help you quickly.</div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: 30 }}>
+              {/* ATTACHED BOOKING */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  borderRadius: 18,
+                  border: "1px solid #e5e7eb",
+                  padding: 16,
+                  marginBottom: 18,
+                }}
+              >
+                <div style={{ fontWeight: 900, color: "#0f172a", marginBottom: 8 }}>
+                  Attached Booking
+                </div>
+
+                {!bookingCard ? (
+                  <div style={{ color: "#64748b", fontWeight: 800 }}>
+                    No booking selected
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{ color: "#0f172a", fontWeight: 900, marginBottom: 6 }}>
+                      ✓ Attached Booking
+                    </div>
+                    <div style={{ color: "#334155", fontWeight: 800, lineHeight: 1.7 }}>
+                      <div>🚗 Parking: {bookingCard.parkingName}</div>
+                      <div>🆔 Booking ID: {bookingCard.bookingCode}</div>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ marginTop: 12 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => navigate("/support/select-booking")}
+                    style={{
+                      height: 44,
+                      borderRadius: 14,
+                      fontWeight: 900,
+                      padding: "0 16px",
+                      background: "#2563eb",
+                      color: "#fff",
+                      border: "none",
+                    }}
+                  >
+                    📎 Select Booking
+                  </button>
+                  {bookingCard && (
+                    <button
+                      type="button"
+                      className="btn btn-light ms-2"
+                      onClick={() => navigate("/support/select-booking")}
+                      style={{ height: 44, borderRadius: 14, fontWeight: 900, border: "1px solid #e5e7eb" }}
+                    >
+                      Change Booking
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                <div className="mb-4">
+                  <label className="mb-2" style={{ fontWeight: 800, color: "#334155" }}>
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    required
+                    value={form.subject}
+                    onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
+                    placeholder="Enter issue subject"
+                    style={{ height: 56, borderRadius: 18, border: "1px solid #dbe2ea", fontWeight: 700, boxShadow: "none" }}
+                  />
+                </div>
+
+                <div className="mb-4">
+                  <label className="mb-2" style={{ fontWeight: 800, color: "#334155" }}>
+                    Issue Type
+                  </label>
+                  <select
+                    className="form-select"
+                    value={form.issue_type}
+                    onChange={(e) => setForm((f) => ({ ...f, issue_type: e.target.value }))}
+                    style={{ height: 56, borderRadius: 18, border: "1px solid #dbe2ea", fontWeight: 700, boxShadow: "none" }}
+                  >
+                    <option>Booking Issue</option>
+                    <option>Refund Issue</option>
+                    <option>Payment Issue</option>
+                    <option>Slot/Parking Issue</option>
+                    <option>Emergency Issue</option>
+                  </select>
+                </div>
+
+                <div className="mb-4">
+                  <label className="mb-2" style={{ fontWeight: 800, color: "#334155" }}>
+                    Message
+                  </label>
+                  <textarea
+                    required
+                    className="form-control"
+                    value={form.message}
+                    onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                    placeholder="Describe your issue in detail"
+                    style={{ minHeight: 140, borderRadius: 18, border: "1px solid #dbe2ea", fontWeight: 700, boxShadow: "none", resize: "none" }}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn w-100"
+                  style={{
+                    height: 58,
+                    borderRadius: 18,
+                    border: "none",
+                    color: "#fff",
+                    fontWeight: 900,
+                    background: "linear-gradient(135deg,#2563eb,#06b6d4)",
+                    boxShadow: "0 16px 32px rgba(37,99,235,.18)",
+                  }}
+                >
+                  {submitting ? "Submitting..." : "Submit Ticket"}
+                  {!submitting && <FaPaperPlane className="ms-2" />}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT INFO PANEL */}
+        <div className="col-lg-6">
+          <div
+            style={{
+              background: "rgba(255,255,255,.82)",
+              backdropFilter: "blur(16px)",
+              borderRadius: 30,
+              overflow: "hidden",
+              border: "1px solid rgba(226,232,240,.8)",
+              boxShadow: "0 10px 30px rgba(15,23,42,.05)",
+              padding: 30,
+              minHeight: 420,
+            }}
+          >
+            <div style={{ fontWeight: 900, color: "#0f172a", fontSize: 20, marginBottom: 6 }}>
+              What happens next?
+            </div>
+            <div style={{ color: "#64748b", fontWeight: 800, lineHeight: 1.7 }}>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li>We’ll review your attached booking (if selected).</li>
+                <li>Track status and admin replies in “My Support Tickets”.</li>
+                <li>For booking-related issues, attach booking code for faster resolution.</li>
+              </ul>
+            </div>
+
+            <div style={{ marginTop: 18 }}>
+              <div
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: 18,
+                  padding: 16,
+                }}
+              >
+                <div style={{ fontWeight: 900, color: "#2563eb" }}>💡 Tip</div>
+                <div style={{ marginTop: 6, color: "#334155", fontWeight: 800, lineHeight: 1.7 }}>
+                  Attach a booking to speed up investigation. You can change the attachment anytime before submitting.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </PageLayout>
   );
 }
 
 export default SupportCenter;
+

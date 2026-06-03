@@ -1,0 +1,125 @@
+/* Bookings admin UI polish only (no business logic changes) */
+
+.ps-bookings-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.ps-bookings-table {
+  min-width: 980px;
+}
+
+/* Better spacing + density reduction */
+.ps-bookings-table thead th {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(6, 182, 212, 0.15));
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.ps-bookings-table tbody td {
+  padding-top: 0.95rem !important;
+  padding-bottom: 0.95rem !important;
+  vertical-align: middle !important;
+  color: #0f172a;
+}
+
+.ps-bookings-table tbody tr {
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.ps-bookings-table tbody tr:hover {
+  background: rgba(37, 99, 235, 0.07);
+}
+
+/* User name: keep single line */
+.ps-bookings-user {
+  display: inline-block;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+
+.ps-bookings-id {
+  font-weight: 800;
+}
+
+/* Status badges (pill style) */
+.ps-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(0, 0, 0, 0.03);
+}
+
+.ps-badge--completed {
+  background: rgba(34, 197, 94, 0.12);
+  color: #166534;
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.ps-badge--active {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.ps-badge--pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.ps-badge--cancelled {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* Cancel button modern look */
+.ps-cancel-btn {
+  padding: 0.4rem 0.65rem !important;
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+}
+
+/* Status dropdown polish */
+.ps-status-select {
+  height: 34px !important;
+  border-radius: 12px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  font-weight: 750 !important;
+}
+
+.ps-toolbar .ps-btn {
+  padding: 0.55rem 0.95rem;
+  border-radius: 14px;
+}
+
+/* Export Excel button slightly smaller */
+.ps-toolbar > button.ps-btn {
+  font-size: 0.88rem;
+  padding: 0.55rem 0.9rem;
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.18);
+}
+
+/* Pagination spacing polish (visual only) */
+.ps-pagination {
+  margin-top: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+

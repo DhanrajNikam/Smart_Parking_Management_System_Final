@@ -1,36 +1,11 @@
-# TODO — Smart Parking frontend production UI redesign
-
-## Phase 1 — Foundation
-- [ ] Add production-grade design tokens + reusable classes (glass cards, buttons, animations, table badges, responsive helpers)
-- [ ] Choose where to store the design system (index.css only)
-- [ ] Add image helper styles for rounded/gradient overlay images
-
-## Phase 2 — Navigation
-- [ ] Redesign Navbar as premium sticky glass navbar
-- [ ] Active route highlight + neon notification badge
-- [ ] Mobile nav polish
-
-## Phase 3 — Core user pages
-- [ ] HomePage: hero, features, showcase, testimonials, footer + add parking imagery
-- [ ] Dashboard: premium stat tiles, recommendation cards with imagery
-- [ ] SlotSelection: unify slot card visuals to design system
-- [ ] Booking: premium layout + sticky summary card (visual only)
-- [ ] Confirmation: ticket-style success UI + QR card animations
-- [ ] GuardScanner: cyberpunk neon polish + pulse animations (logic unchanged)
-
-## Phase 4 — Admin pages
-- [ ] AdminDashboard: enterprise analytics panels + chart container styling
-- [ ] Admin tables: responsive rounded gradient headers + row hover effects
-- [ ] ManageParking / Users / Bookings / RefundRequests / AdminSupport visuals
-
-## Phase 5 — Wallet/Notifications/Support/Rating
-- [ ] Upgrade all remaining pages to use consistent cards, buttons, typography, spacing
-
-## Phase 6 — Assets
-- [ ] Add/organize parking-themed images in frontend/public/images
-- [ ] Update pages to reference the new images with lazy-loading where appropriate
-
-## Phase 7 — Verification
-- [ ] Run frontend build/lint
-- [ ] Manual QA: QR scanner, booking flow, receipt download, ANPR upload, wallet/refund UI
+- [ ] Edit frontend/src/pages/HomePage.js:
+  - [ ] Add react-countup + framer-motion imports and required hooks.
+  - [ ] Replace stats card: remove 'Saved in Fuel' and show '45+ Parking Locations'.
+  - [ ] Implement CountUp for 320+ Live Slots, 1,284 Bookings, 45+ Parking Locations, 4.9★ Rated by Drivers (0->target, once on viewport enter, duration 2s).
+  - [ ] Add stat card hover effects (translateY(-8px), soft shadow, smooth transition).
+  - [ ] Add Framer Motion scroll reveal (fade-up) to Statistics, Features, and CTA sections (once=true, y:40->0, opacity 0->1, duration 0.6-0.8).
+  - [ ] Enhance feature cards with Framer Motion hover (lift y:-10, icon scale 1.1) without changing layout/structure.
+  - [ ] Add circular FaArrowRight bottom-right button on each feature card with subtle bg and hover x:5.
+  - [ ] Update CTA button text to 'Create Free Account →' and add hover scale.
+  - [ ] Ensure code compiles and existing responsiveness/layout remains unchanged.
 

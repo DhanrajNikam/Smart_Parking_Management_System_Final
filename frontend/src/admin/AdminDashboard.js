@@ -1,358 +1,319 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import AdminLayout from "./AdminLayout";
+import StatCard from "../components/ui/StatCard";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
-import { Bar, Line, Pie } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  LineElement,
-  PointElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  LineElement,
-  PointElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend
-);
 
 function AdminDashboard() {
-  const navigate = useNavigate();
   const [stats, setStats] = useState({});
-  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
-  const [dailyTrend, setDailyTrend] = useState([]);
-  const [vehicleAnalytics, setVehicleAnalytics] = useState([]);
-  const [ratingsSummary, setRatingsSummary] = useState({});
-  const [reviews, setReviews] = useState([]);
-  const [replyDrafts, setReplyDrafts] = useState({});
-
+  const [recentBookings, setRecentBookings] = useState([]);
+  const [recentActivities, setRecentActivities] = useState([]);
 
   useEffect(() => {
-    fetchStats();
-    fetchMonthlyRevenue();
-    fetchDailyTrend();
-    fetchVehicleAnalytics();
-    fetchRatingsSummary();
-    fetchRecentReviews();
+    fetchDashboardStats();
+    fetchRecentBookings();
+    fetchRecentActivities();
   }, []);
 
-  const fetchRecentReviews = async () => {
-    try {
-      const res = await API.get("/admin/recent-reviews");
-      setReviews(res.data);
-    } catch (error) {
-      console.log("Recent reviews error:", error);
-    }
-  };
-
-
-  const fetchStats = async () => {
+  const fetchDashboardStats = async () => {
     try {
       const res = await API.get("/admin/dashboard");
-      setStats(res.data);
+      setStats(res.data || {});
     } catch (error) {
       console.log("Stats error:", error);
     }
   };
 
-  const fetchMonthlyRevenue = async () => {
+  const fetchRecentBookings = async () => {
     try {
-      const res = await API.get("/admin/monthly-revenue");
-      setMonthlyRevenue(res.data);
+      const res = await API.get("/admin/bookings/recent?limit=4");
+      setRecentBookings(res.data || []);
     } catch (error) {
-      console.log("Revenue error:", error);
+      console.log("Recent bookings error:", error);
     }
   };
 
-  const fetchDailyTrend = async () => {
+  const fetchRecentActivities = async () => {
     try {
-      const res = await API.get("/admin/daily-trend");
-      setDailyTrend(res.data);
+      const res = await API.get("/admin/activities/recent?limit=4");
+      setRecentActivities(res.data || []);
     } catch (error) {
-      console.log("Trend error:", error);
+      console.log("Recent activities error:", error);
     }
   };
 
-  const fetchVehicleAnalytics = async () => {
-    try {
-      const res = await API.get("/admin/vehicle-analytics");
-      setVehicleAnalytics(res.data);
-    } catch (error) {
-      console.log("Vehicle error:", error);
-    }
-  };
-
-  const fetchRatingsSummary = async () => {
-    try {
-      const res = await API.get("/admin/ratings-summary");
-      setRatingsSummary(res.data);
-    } catch (error) {
-      console.log("Ratings summary error:", error);
-    }
-  };
-
-  const revenueChartData = {
-    labels: monthlyRevenue.map((d) => d.month),
-    datasets: [
+  const statCards = useMemo(
+    () => [
       {
-        label: "Revenue (₹)",
-        data: monthlyRevenue.map((d) => d.revenue),
-        backgroundColor: "rgba(75, 192, 192, 0.6)",
-        borderColor: "rgba(75, 192, 192, 1)",
-        borderWidth: 1,
+        label: "Total Bookings",
+        value: stats.total_bookings || 0,
+        icon: "📘",
+        bg: "#dbeafe",
+      },
+      {
+        label: "Active Bookings",
+        value: stats.active_bookings || 0,
+        icon: "🟢",
+        bg: "#dcfce7",
+      },
+      {
+        label: "Completed",
+        value: stats.completed_bookings || 0,
+        icon: "✅",
+        bg: "#cffafe",
+      },
+      {
+        label: "Cancelled",
+        value: stats.cancelled_bookings || 0,
+        icon: "❌",
+        bg: "#fee2e2",
+      },
+
+      {
+        label: "Total Slots",
+        value: stats.total_parking_slots || 0,
+        icon: "🅿️",
+        bg: "#e2e8f0",
+      },
+      {
+        label: "Available Slots",
+        value: stats.available_slots || 0,
+        icon: "🚗",
+        bg: "#dcfce7",
+      },
+      {
+        label: "Occupied Slots",
+        value: stats.occupied_slots || 0,
+        icon: "🚘",
+        bg: "#fef3c7",
+      },
+      {
+        label: "Registered Users",
+        value: stats.total_users || 0,
+        icon: "👤",
+        bg: "#e0e7ff",
+      },
+
+      {
+        label: "Today's Bookings",
+        value: stats.todays_bookings || 0,
+        icon: "📅",
+        bg: "#dbeafe",
+      },
+      {
+        label: "Total Revenue",
+        value: `₹${stats.total_revenue || 0}`,
+        icon: "💰",
+        bg: "#dcfce7",
+      },
+      {
+        label: "Today's Revenue",
+        value: `₹${stats.today_revenue || 0}`,
+        icon: "💵",
+        bg: "#cffafe",
+      },
+      {
+        label: "Top Location",
+        value: stats.top_location || "N/A",
+        icon: "📍",
+        bg: "#dbeafe",
       },
     ],
-  };
+    [stats]
+  );
 
-  const trendChartData = {
-    labels: dailyTrend.map((d) => new Date(d.date).toLocaleDateString()),
-    datasets: [
-      {
-        label: "Bookings",
-        data: dailyTrend.map((d) => d.bookings),
-        borderColor: "rgba(54, 162, 235, 1)",
-        backgroundColor: "rgba(54, 162, 235, 0.2)",
-        fill: true,
-        tension: 0.3,
-      },
-    ],
-  };
-
-  const vehicleChartData = {
-    labels: vehicleAnalytics.map((d) => d.vehicle_type),
-    datasets: [
-      {
-        data: vehicleAnalytics.map((d) => d.total_bookings),
-        backgroundColor: ["#FF6384", "#36A2EB", "#FFCE56"],
-      },
-    ],
-  };
-
-  const statCards = [
-    { label: "Total Bookings", value: stats.total_bookings || 0, color: "primary" },
-    { label: "Active Bookings", value: stats.active_bookings || 0, color: "success" },
-    { label: "Completed", value: stats.completed_bookings || 0, color: "info" },
-    { label: "Cancelled", value: stats.cancelled_bookings || 0, color: "danger" },
-    { label: "Total Slots", value: stats.total_parking_slots || 0, color: "secondary" },
-    { label: "Available Slots", value: stats.available_slots || 0, color: "success" },
-    { label: "Occupied Slots", value: stats.occupied_slots || 0, color: "warning" },
-    { label: "Registered Users", value: stats.total_users || 0, color: "dark" },
-    { label: "Today's Bookings", value: stats.todays_bookings || 0, color: "primary" },
-    { label: "Total Revenue", value: `₹${stats.total_revenue || 0}`, color: "success" },
-    { label: "Today's Revenue", value: `₹${stats.today_revenue || 0}`, color: "info" },
-    { label: "Top Location", value: stats.top_location || "N/A", color: "primary" },
-  ];
-
-  const renderStars = (rating) => {
-    const r = Number(rating) || 0;
-    const count = Math.max(0, Math.min(5, r));
-    return "⭐".repeat(count);
-  };
-
-  const handleReplyChange = (reviewId, value) => {
-    setReplyDrafts((prev) => ({ ...prev, [reviewId]: value }));
-  };
-
-  const handleSendReply = async (reviewId) => {
+  const formatTimeAgo = (value) => {
     try {
-      const admin_reply = replyDrafts[reviewId] || "";
-      await API.put(`/admin/reply-review/${reviewId}`, { admin_reply });
-
-      setReviews((prev) =>
-        prev.map((r) =>
-          r.id === reviewId ? { ...r, admin_reply: admin_reply } : r
-        )
-      );
-
-      setReplyDrafts((prev) => {
-        const next = { ...prev };
-        delete next[reviewId];
-        return next;
-      });
-    } catch (error) {
-      console.log("Reply error:", error);
+      const d = new Date(value);
+      const diffMs = Date.now() - d.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 60) return `${diffMins}m ago`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours}h ago`;
+      const diffDays = Math.floor(diffHours / 24);
+      return `${diffDays}d ago`;
+    } catch {
+      return "-";
     }
   };
 
+  const getBookingStatusBadge = (status) => {
+    const s = String(status || "").toLowerCase();
+    if (s === "active") return "bg-success";
+    if (s === "pending") return "bg-warning text-dark";
+    if (s === "completed") return "bg-secondary";
+    if (s === "cancelled") return "bg-danger";
+    return "bg-secondary";
+  };
 
   return (
-    <div>
-      <Navbar />
-      <div className="container mt-4">
-        <h2>Admin Dashboard</h2>
+    <AdminLayout>
+      <div className="ps-admin-header">
+        <h1 className="ps-page-title">Admin Dashboard</h1>
+        <p className="ps-page-subtitle">
+          Overview of parking operations at a glance
+        </p>
+      </div>
 
-        {/* Stats Grid */}
-        <div className="row mt-4">
-          {statCards.map((card, idx) => (
-            <div className="col-md-3 mb-3" key={idx}>
-              <div className={`card text-white bg-${card.color} shadow`}>
-                <div className="card-body text-center">
-                  <h6>{card.label}</h6>
-                  <h3>{card.value}</h3>
+      <div className="ps-stat-grid ps-stat-grid--4 mb-3">
+        {statCards.map((card) => (
+          <StatCard
+            key={card.label}
+            label={card.label}
+            value={card.value}
+            icon={<span aria-hidden>{card.icon}</span>}
+            iconBg={card.bg}
+            iconColor="#0f172a"
+            interactive={false}
+          />
+        ))}
+      </div>
+
+      <div className="row g-4 mt-2">
+        <div className="col-lg-6">
+          <div className="ps-card h-100">
+            <div className="ps-card__body">
+              <h5 className="ps-page-title mb-3" style={{ fontSize: "1.1rem" }}>
+                Recent Bookings
+              </h5>
+
+              <div className="ps-table-wrap">
+                <div className="table-responsive">
+                  <table className="ps-table ps-table-cards align-middle">
+                    <thead>
+                      <tr>
+                        <th>User</th>
+                        <th>Parking</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentBookings.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="text-center py-4">
+                            No recent bookings.
+                          </td>
+                        </tr>
+                      ) : (
+                        recentBookings.map((b) => (
+                          <tr key={b.id}>
+                            <td>{b.user_name}</td>
+                            <td>{b.parking_name || b.location_name || "-"}</td>
+                            <td>₹{Number(b.total_price || b.amount || 0)}</td>
+                            <td>
+                              <span
+                                className={`badge ${getBookingStatusBadge(
+                                  b.status
+                                )}`}
+                              >
+                                {b.status}
+                              </span>
+                            </td>
+                            <td>{b.booking_date || b.date || "-"}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Ratings Analytics Cards */}
-        <div className="row mt-2">
-          <div className="col-md-6 mb-3">
-            <div className={`card text-white bg-warning shadow`}>
-              <div className="card-body text-center">
-                <h6>⭐ Average Rating</h6>
-                <h3>{ratingsSummary.average_rating ?? 0}</h3>
-              </div>
-            </div>
-          </div>
-          <div className="col-md-6 mb-3">
-            <div className={`card text-white bg-info shadow`}>
-              <div className="card-body text-center">
-                <h6>📝 Total Reviews</h6>
-                <h3>{ratingsSummary.total_reviews ?? 0}</h3>
-              </div>
-            </div>
           </div>
         </div>
 
-        {/* Charts */}
-        <div className="row mt-4">
-          <div className="col-md-6">
-            <div className="card shadow p-3">
-              <h5>Monthly Revenue</h5>
-              <Bar data={revenueChartData} />
-            </div>
-          </div>
-          <div className="col-md-6">
-            <div className="card shadow p-3">
-              <h5>Daily Booking Trend (Last 7 Days)</h5>
-              <Line data={trendChartData} />
-            </div>
-          </div>
-        </div>
+        <div className="col-lg-6">
+          <div className="ps-card h-100">
+            <div className="ps-card__body">
+              <h5 className="ps-page-title mb-3" style={{ fontSize: "1.1rem" }}>
+                Recent Activities
+              </h5>
 
-        <div className="row mt-4">
-          <div className="col-md-6">
-            <div className="card shadow p-3">
-              <h5>Vehicle Type Distribution</h5>
-              <Pie data={vehicleChartData} />
-            </div>
-          </div>
-          <div className="col-md-6">
-            <div className="card shadow p-3">
-              <h5>Quick Actions</h5>
-              <div className="d-grid gap-2">
-                <button className="btn btn-primary" onClick={() => navigate("/admin/manage-parking")}>
-                  Manage Parking
-                </button>
-                <button className="btn btn-success" onClick={() => navigate("/admin/bookings")}>
-                  View All Bookings
-                </button>
-                <button className="btn btn-info" onClick={() => navigate("/admin/users")}>
-                  Manage Users
-                </button>
-                <button className="btn btn-warning" onClick={() => navigate("/admin/reports")}>
-                  View Reports
-                </button>
+              <div className="ps-activity-timeline">
+                {recentActivities.length === 0 ? (
+                  <div className="ps-empty">No recent activities.</div>
+                ) : (
+                  recentActivities.map((a, idx) => (
+                    <div className="ps-activity-item" key={`${a.id || idx}`}> 
+                      <div className="ps-activity-dot" />
+                      <div className="ps-activity-content">
+                        <div className="ps-activity-title">
+                          {a.title || a.activity || "Activity"}
+                        </div>
+                        <div className="ps-activity-meta">
+                          <span className="ps-activity-time">
+                            {formatTimeAgo(a.created_at || a.date)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
         </div>
-
-        {/* Recent Reviews */}
-        <div className="row mt-4">
-          <div className="col-12">
-            <div className="card shadow p-3">
-              <h5 className="mb-3">Recent Reviews</h5>
-
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>User</th>
-                      <th>Parking</th>
-                      <th>Rating</th>
-                      <th>Review</th>
-                      <th>Admin Reply</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reviews.length === 0 ? (
-                      <tr>
-                        <td colSpan="6" className="text-center text-muted">
-                          No reviews found.
-                        </td>
-                      </tr>
-                    ) : (
-                      reviews.map((r) => {
-                        const draft = replyDrafts[r.id] ?? "";
-                        const hasReply = r.admin_reply !== null && r.admin_reply !== undefined && String(r.admin_reply).trim() !== "";
-
-                        return (
-                          <tr key={r.id}>
-                            <td style={{ minWidth: 140 }}>{r.user_name}</td>
-                            <td style={{ minWidth: 160 }}>{r.parking_name}</td>
-                            <td style={{ minWidth: 100 }}>
-                              <span>{renderStars(r.rating)}</span>
-                            </td>
-                            <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
-                              {r.review}
-                            </td>
-                            <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
-                              {hasReply ? (
-                                <span>{r.admin_reply}</span>
-                              ) : (
-                                <textarea
-                                  className="form-control"
-                                  rows={2}
-                                  value={draft}
-                                  placeholder="Write a reply..."
-                                  onChange={(e) => handleReplyChange(r.id, e.target.value)}
-                                />
-                              )}
-                            </td>
-                            <td style={{ minWidth: 140 }}>
-                              {hasReply ? (
-                                <span className="text-success">Replied ✅</span>
-                              ) : (
-                                <button
-                                  className="btn btn-primary btn-sm"
-                                  onClick={() => handleSendReply(r.id)}
-                                  disabled={String(replyDrafts[r.id] ?? "").trim().length === 0}
-                                >
-                                  Send Reply
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
       </div>
-    </div>
+
+      <style>{`
+        .ps-activity-timeline {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding: 6px 0;
+        }
+
+        .ps-activity-item {
+          display: grid;
+          grid-template-columns: 14px 1fr;
+          gap: 12px;
+          align-items: start;
+        }
+
+        .ps-activity-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: #22c55e;
+          margin-top: 6px;
+          box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
+        }
+
+        .ps-activity-content {
+          background: rgba(255,255,255,0.65);
+          border: 1px solid var(--ps-border);
+          border-radius: var(--ps-radius);
+          padding: 12px 12px;
+        }
+
+        .ps-activity-title {
+          font-weight: 800;
+          color: var(--ps-ink);
+          font-size: 14px;
+          margin-bottom: 4px;
+        }
+
+        .ps-activity-meta {
+          color: rgba(15, 23, 42, 0.6);
+          font-weight: 700;
+          font-size: 12px;
+        }
+
+        @media (max-width: 992px) {
+          .ps-activity-content {
+            padding: 10px 10px;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .ps-stat-grid {
+            margin-bottom: 0 !important;
+          }
+        }
+      `}</style>
+    </AdminLayout>
   );
 }
-
 
 export default AdminDashboard;
 

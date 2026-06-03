@@ -60,9 +60,10 @@ exports.getDashboardStats = async (req, res) => {
     );
 
     // 🔟 Occupied slots
-    const [[occupiedSlots]] = await db.promise().query(
-      "SELECT COUNT(*) AS total FROM slots WHERE status = 'occupied'"
-    );
+  // 🔟 Occupied slots
+const occupiedSlots = {
+  total: activeBookings.total
+};
 
     // 1️⃣1️⃣ Total registered users
     const [[totalUsers]] = await db.promise().query(
@@ -950,6 +951,65 @@ exports.replyToReview = async (req, res) => {
     }
 
     res.json({ message: "Admin reply saved successfully" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Recent Bookings for Admin Dashboard
+// GET /api/admin/bookings/recent?limit=4
+exports.getRecentBookings = async (req, res) => {
+  const limit = parseInt(req.query.limit) || 4;
+
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT
+        b.id,
+        u.name AS user_name,
+        pl.name AS parking_name,
+        b.total_price,
+        b.status,
+        b.created_at
+      FROM bookings b
+      JOIN users u ON b.user_id = u.id
+      JOIN parking_locations pl ON b.location_id = pl.id
+      ORDER BY b.created_at DESC
+      LIMIT ?;`,
+      [limit]
+    );
+
+    res.json(rows);
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Recent Activities for Admin Dashboard
+// GET /api/admin/activities/recent?limit=4
+exports.getRecentActivities = async (req, res) => {
+  const limit = parseInt(req.query.limit) || 4;
+
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT
+        id,
+        message AS title,
+        created_at
+      FROM notifications
+      ORDER BY created_at DESC
+      LIMIT ?;`,
+      [limit]
+    );
+
+    res.json(
+      rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        created_at: r.created_at,
+      }))
+    );
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: "Server error" });

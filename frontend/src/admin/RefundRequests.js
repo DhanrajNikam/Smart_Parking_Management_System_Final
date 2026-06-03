@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
+import AdminLayout from "./AdminLayout";
 
 function RefundRequests() {
 
@@ -93,37 +93,22 @@ function RefundRequests() {
     }
   };
 
-  return (
-    <div>
-
-      <Navbar />
-
-      <div className="container mt-4">
-
-        <h3 className="mb-3">
-          Refund Requests (Admin)
-        </h3>
+return (
+    <AdminLayout>
+        <div className="ps-admin-header">
+          <h1 className="ps-page-title">Refund requests</h1>
+          <p className="ps-page-subtitle">Approve or reject user refund requests</p>
+        </div>
 
         {loading ? (
-
-          <div
-            className="spinner-border"
-            role="status"
-          />
-
+          <div className="ps-skeleton" style={{ height: 120 }} aria-busy="true" />
         ) : rows.length === 0 ? (
-
-          <p className="text-muted">
-            No refund requests found.
-          </p>
-
+          <div className="ps-empty">No refund requests found.</div>
         ) : (
+          <div className="ps-table-wrap">
+            <table className="ps-table ps-table-cards table align-middle">
 
-          <div className="table-responsive">
-
-            <table className="table table-bordered table-hover">
-
-              <thead className="table-dark">
+              <thead>
 
                 <tr>
                   <th>ID</th>
@@ -222,9 +207,7 @@ function RefundRequests() {
 
         )}
 
-      </div>
-
-    </div>
+    </AdminLayout>
   );
 }
 

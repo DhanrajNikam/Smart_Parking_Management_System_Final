@@ -26,21 +26,58 @@ exports.createTicket = async (req, res) => {
 
   try {
     if (!subject || !issue_type || !message) {
-      return res.status(400).json({ message: "subject, issue_type and message are required" });
+      return res.status(400).json({
+        message: "subject, issue_type and message are required",
+      });
     }
 
     if (!validateIssueType(issue_type)) {
-      return res.status(400).json({ message: "Invalid issue_type" });
+      return res.status(400).json({
+        message: "Invalid issue_type",
+      });
+    }
+
+    let validBookingId = null;
+
+    if (booking_id && booking_id.trim() !== "") {
+      const [bookingRows] = await db.promise().query(
+        "SELECT booking_code FROM bookings WHERE booking_code = ?",
+        [booking_id]
+      );
+
+      if (!bookingRows.length) {
+        return res.status(400).json({
+          message: "Invalid Booking ID",
+        });
+      }
+
+      validBookingId = booking_id;
     }
 
     const ticket_code = generateTicketCode();
 
     const [result] = await db.promise().query(
       `INSERT INTO support_tickets
-        (ticket_code, user_id, booking_id, subject, issue_type, message, status, admin_reply)
-       VALUES
-        (?, ?, ?, ?, ?, ?, 'open', '')`,
-      [ticket_code, user_id, booking_id, subject, issue_type, message]
+      (
+        ticket_code,
+        user_id,
+        booking_id,
+        subject,
+        issue_type,
+        message,
+        status,
+        admin_reply
+      )
+      VALUES
+      (?, ?, ?, ?, ?, ?, 'open', '')`,
+      [
+        ticket_code,
+        user_id,
+        validBookingId,
+        subject,
+        issue_type,
+        message,
+      ]
     );
 
     res.status(201).json({
@@ -48,22 +85,15 @@ exports.createTicket = async (req, res) => {
       ticket: {
         id: result.insertId,
         ticket_code,
-        user_id,
-        booking_id,
-        subject,
-        issue_type,
-        message,
-        status: "open",
       },
     });
   } catch (error) {
     console.log("createTicket error:", error);
-    // If ticket_code collision ever happens
-    if (error?.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ message: "Ticket code collision. Please try again." });
-    }
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({
+      message: "Server error",
+    });
   }
+
 };
 
 const buildTicketFilters = (filters) => {
@@ -259,4 +289,103 @@ exports.updateTicketStatus = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+exports.getUserBookings = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const [rows] = await db.promise().query(
+      `SELECT
+        booking_code,
+        booking_date,
+        status
+      FROM bookings
+      WHERE user_id = ?
+      ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    return res.json(rows);
+  } catch (error) {
+    console.log("getUserBookings error:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Get single ticket details for a user
+// Expected by frontend: /support/ticket/:id
+exports.getTicketById = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    if (!id || !String(id).trim()) {
+      return res.status(400).json({ message: "Ticket id is required" });
+    }
+
+    const user_id = req.user.id;
+
+    // Ticket row includes booking_code for frontend compatibility
+    const [[ticketRow]] = await db.promise().query(
+      `SELECT
+        st.*, 
+        b.booking_code,
+        b.booking_date,
+        b.status AS booking_status
+      FROM support_tickets st
+      LEFT JOIN bookings b ON st.booking_id = b.id
+      WHERE st.id = ? AND st.user_id = ?`,
+      [id, user_id]
+    );
+
+    if (!ticketRow) {
+      return res.status(404).json({ message: "Ticket not found" });
+    }
+
+    // If a timeline/history table exists, populate it; otherwise return empty.
+    // Many setups store timeline in `support_ticket_timeline` or similar.
+    let timeline = [];
+    try {
+      const [rows] = await db.promise().query(
+        `SELECT type, text, created_at
+         FROM support_ticket_timeline
+         WHERE ticket_id = ?
+         ORDER BY created_at ASC`,
+        [id]
+      );
+      timeline = Array.isArray(rows)
+        ? rows.map((r) => ({
+            type: r.type,
+            text: r.text,
+            created_at: r.created_at,
+          }))
+        : [];
+    } catch (e) {
+      // Table might not exist; safe fallback.
+      timeline = [];
+    }
+
+    res.json({
+      id: ticketRow.id,
+      ticket_code: ticketRow.ticket_code,
+      subject: ticketRow.subject,
+      message: ticketRow.message,
+      status: ticketRow.status,
+      issue_type: ticketRow.issue_type,
+      booking_id: ticketRow.booking_id,
+      booking_code: ticketRow.booking_code,
+      admin_reply: ticketRow.admin_reply,
+      created_at: ticketRow.created_at,
+      timeline,
+    });
+  } catch (error) {
+    console.log("getTicketById error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+
 

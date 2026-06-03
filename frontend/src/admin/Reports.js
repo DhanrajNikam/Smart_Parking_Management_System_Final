@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
-import Navbar from "../components/Navbar";
+import AdminLayout from "./AdminLayout";
 import { Bar, Line, Pie } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -139,9 +139,7 @@ function Reports() {
   };
 
   return (
-    <div>
-      <Navbar />
-      <div className="container mt-4">
+    <AdminLayout>
         <h2>Reports & Analytics</h2>
 
         {/* Summary Cards */}
@@ -199,8 +197,7 @@ function Reports() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </AdminLayout>
   );
 }
 
